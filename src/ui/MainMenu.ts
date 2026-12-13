@@ -11,6 +11,7 @@ export interface MenuActions {
 export class MainMenu {
   readonly el: HTMLElement;
   private playBtn: HTMLButtonElement;
+  private status = h('div', { class: 'menu-status', role: 'status' });
 
   constructor(root: HTMLElement, actions: MenuActions) {
     const btn = (label: string, fn: () => void): HTMLButtonElement =>
@@ -28,7 +29,8 @@ export class MainMenu {
         h('li', {}, btn('About the island', actions.onCredits)),
       ),
       h('p', { class: 'menu-foot' }, 'Five gods sealed a Titan beneath this island. Their flames are going out. Wash ashore, find your friends, and relight them together.'),
-      h('div', { class: 'menu-version' }, 'Version 0.1, milestone 1'),
+      this.status,
+      h('div', { class: 'menu-version' }, 'Version 1.0'),
     );
     root.append(this.el);
   }
@@ -38,4 +40,6 @@ export class MainMenu {
     setTimeout(() => this.playBtn.focus({ preventScroll: true }), 300);
   }
   hide(): void { this.el.classList.add('hidden'); }
+  setStatus(text: string): void { this.status.textContent = text; }
+  setPlayLabel(text: string): void { this.playBtn.textContent = text; }
 }

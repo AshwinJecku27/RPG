@@ -139,9 +139,6 @@ export class CharacterModel {
       // diagonal strap
       chest.box(belt, 0.05, 0.5, 0.02, { pos: [0, 0.15, 0.13], rot: [0, 0, 0.6] });
     }
-    if (L.offhand === 'quiver') {
-      chest.cyl([0.45, 0.3, 0.18], 0.55, 0.13, 0.1, 10, { pos: [0.08, 0.15, -0.17], rot: [0.15, 0, -0.35] });
-    }
     this.attach('chest', chest);
 
     const neck = P();
@@ -152,7 +149,6 @@ export class CharacterModel {
 
     // arms
     for (const side of ['R', 'L'] as const) {
-      const sx = side === 'R' ? 1 : -1;
       const ua = P();
       ua.add(MeshBuilder.CreateCapsule('c', { height: 0.32, radius: 0.068, tessellation: 10, subdivisions: 1 }, s), skin, { pos: [0, -0.145, 0] });
       if (!armor) ua.cyl(tunic, 0.1, 0.13, 0.135, 10, { pos: [0, -0.03, 0] });
@@ -160,21 +156,9 @@ export class CharacterModel {
       const fa = P();
       fa.add(MeshBuilder.CreateCapsule('c', { height: 0.28, radius: 0.06, tessellation: 10, subdivisions: 1 }, s), skin, { pos: [0, -0.13, 0] });
       fa.cyl(armor ?? belt, 0.1, 0.11, 0.115, 10, { pos: [0, -0.18, 0] });
-      if (side === 'L' && L.offhand === 'shield') {
-        const sh = armor ?? [0.7, 0.5, 0.25];
-        fa.cyl(sh, 0.06, 0.82, 0.82, 22, { pos: [-0.08 * sx, -0.14, 0.02], rot: [0, 0, Math.PI / 2] });
-        fa.torus([sh[0] * 0.8, sh[1] * 0.8, sh[2] * 0.8], 0.8, 0.04, 24, { pos: [-0.11 * sx, -0.14, 0.02], rot: [0, 0, Math.PI / 2] });
-        fa.sphere(L.crest ?? [0.7, 0.15, 0.1], 0.18, 10, { pos: [-0.12 * sx, -0.14, 0.02], scale: [0.4, 1, 1] });
-      }
       this.attach(`elbow${side}` as JointName, fa);
       const hand = P();
       hand.sphere(skin, 0.1, 10, { scale: [0.8, 1.05, 0.95], pos: [0, -0.04, 0.005] });
-      if (side === 'L' && L.offhand === 'tome') hand.box([0.36, 0.16, 0.4], 0.2, 0.26, 0.06, { pos: [-0.04, -0.08, 0.08], rot: [0.2, 0.3, 0] });
-      if (side === 'L' && L.offhand === 'runestone') hand.ico([0.2, 0.75, 0.7], 0.08, 0, { pos: [0, -0.14, 0.12], scale: [1, 1.6, 1] });
-      if (side === 'L' && L.offhand === 'astrolabe') {
-        hand.torus([0.9, 0.72, 0.3], 0.26, 0.015, 20, { pos: [0, -0.12, 0.14] });
-        hand.torus([0.9, 0.72, 0.3], 0.2, 0.012, 20, { pos: [0, -0.12, 0.14], rot: [Math.PI / 2, 0, 0.6] });
-      }
       this.attach(`hand${side}` as JointName, hand);
 
       const th = P();
@@ -193,7 +177,7 @@ export class CharacterModel {
       ft.sphere(boots, 0.11, 8, { pos: [0, -0.005, 0.17], scale: [1, 0.65, 0.8] });
       this.attach(`foot${side}` as JointName, ft);
     }
-    this.buildWeapon(P);
+    this.setGear(L.weapon ?? 'none', L.offhand ?? 'none');
   }
 
   private buildHead(P: () => PropBuilder, skin: RGB, hair: RGB, armor: RGB | null): void {
@@ -227,6 +211,11 @@ export class CharacterModel {
       head.box(armor, 0.03, 0.12, 0.12, { pos: [0.125, 0.09, 0.04] });
       head.box(armor, 0.03, 0.12, 0.12, { pos: [-0.125, 0.09, 0.04] });
       if (L.crest) head.box(L.crest, 0.035, 0.12, 0.34, { pos: [0, 0.32, -0.03], colorVar: 0.15 });
+    } else if (L.helmet === 'hood') {
+      const hc = this.c(L.tunic);
+      head.add(MeshBuilder.CreateSphere('h', { diameter: 0.31, segments: 14, slice: 0.62 }, s), hc, { pos: [0, 0.13, -0.02], rot: [-0.55, 0, 0], scale: [1, 1.08, 1.1] });
+      head.cyl(hc, 0.16, 0.16, 0.2, 12, { pos: [0, -0.02, -0.06], scale: [1, 1, 0.8] });
+      head.sphere(hair, 0.2, 10, { pos: [0, 0.2, 0.02], scale: [1, 0.4, 0.8] });
     } else if (L.hairStyle !== 'bald') {
       head.add(MeshBuilder.CreateSphere('h', { diameter: 0.272, segments: 14, slice: 0.5 }, s), hair, { pos: [0, 0.14, -0.006], rot: [-0.38, 0, 0], colorVar: 0.1 });
       head.sphere(hair, 0.235, 12, { pos: [0, 0.115, -0.035], scale: [1.02, 1, 0.95], colorVar: 0.1 });
@@ -251,49 +240,129 @@ export class CharacterModel {
     }
   }
 
-  private buildWeapon(P: () => PropBuilder): void {
+  /** Swap the held weapon and offhand (equipment changes, remote players). `tint` colours the business end. */
+  setGear(weapon: NonNullable<Appearance['weapon']>, offhand: NonNullable<Appearance['offhand']>, tint?: RGB): void {
+    if (weapon === this.gearKey[0] && offhand === this.gearKey[1] && (tint?.join() ?? '') === this.gearKey[2]) return;
+    this.gearKey = [weapon, offhand, tint?.join() ?? ''];
+    for (const m of this.gearMeshes) { this.meshes.splice(this.meshes.indexOf(m), 1); m.dispose(); }
+    this.gearMeshes = [];
+    const P = () => new PropBuilder(this.scene);
     const L = this.look;
-    const w = P();
     const wood: RGB = this.c([0.5, 0.36, 0.22]);
     const bronze: RGB = this.c([0.78, 0.56, 0.28]);
+    const steel: RGB = this.c([0.82, 0.84, 0.86]);
+    const glow: RGB = tint ? this.c(tint) : bronze;
+    const w = P();
+    const wl = P();
     let len = 0;
-    switch (L.weapon) {
+    this.joints.weapon.rotation.set(Math.PI / 2, 0, 0);
+    switch (weapon) {
       case 'oar':
         w.cyl(wood, 1.15, 0.045, 0.05, 8, { pos: [0, 0.35, 0], colorVar: 0.12 });
         w.box(this.c([0.56, 0.42, 0.27]), 0.16, 0.42, 0.03, { pos: [0, 1.05, 0], rot: [0, 0, 0.05], jitter: 0.015 });
         len = 1.2; break;
       case 'spear':
         w.cyl(wood, 2.2, 0.04, 0.045, 8, { pos: [0, 0.6, 0] });
-        w.cyl(bronze, 0.28, 0.0, 0.08, 4, { pos: [0, 1.84, 0] });
+        w.cyl(glow, 0.32, 0.0, 0.09, 4, { pos: [0, 1.86, 0] });
+        w.cyl(bronze, 0.06, 0.05, 0.05, 8, { pos: [0, 1.68, 0] });
         len = 1.95; break;
       case 'sword':
-        w.cyl(this.c([0.3, 0.2, 0.12]), 0.16, 0.035, 0.035, 8, { pos: [0, 0.0, 0] });
-        w.box(bronze, 0.2, 0.03, 0.05, { pos: [0, 0.09, 0] });
-        w.box(this.c([0.82, 0.84, 0.86]), 0.065, 0.72, 0.015, { pos: [0, 0.46, 0] });
-        len = 0.8; break;
+        w.cyl(this.c([0.3, 0.2, 0.12]), 0.18, 0.038, 0.038, 8, { pos: [0, 0.0, 0] });
+        w.sphere(bronze, 0.06, 8, { pos: [0, -0.1, 0] });
+        w.box(bronze, 0.24, 0.04, 0.06, { pos: [0, 0.1, 0] });
+        w.box(steel, 0.08, 0.74, 0.018, { pos: [0, 0.48, 0] });
+        w.box(glow, 0.03, 0.6, 0.022, { pos: [0, 0.46, 0] });
+        len = 0.85; break;
+      case 'greatsword':
+        w.cyl(this.c([0.3, 0.2, 0.12]), 0.34, 0.04, 0.04, 8, { pos: [0, 0.0, 0] });
+        w.sphere(bronze, 0.07, 8, { pos: [0, -0.18, 0] });
+        w.box(bronze, 0.38, 0.06, 0.08, { pos: [0, 0.18, 0] });
+        w.box(steel, 0.16, 1.25, 0.03, { pos: [0, 0.82, 0] });
+        w.box(glow, 0.05, 1.05, 0.034, { pos: [0, 0.78, 0] });
+        len = 1.45; break;
+      case 'daggers':
+        for (const b of [w, wl]) {
+          b.cyl(this.c([0.3, 0.2, 0.12]), 0.12, 0.03, 0.03, 8, { pos: [0, 0, 0] });
+          b.box(bronze, 0.14, 0.03, 0.04, { pos: [0, 0.07, 0] });
+          b.cyl(steel, 0.34, 0.0, 0.045, 4, { pos: [0, 0.25, 0], scale: [1, 1, 0.35] });
+        }
+        len = 0.42; break;
       case 'staff':
-        w.cyl(wood, 1.8, 0.04, 0.05, 8, { pos: [0, 0.35, 0] });
-        w.ico(this.c([0.66, 0.42, 1.0]), 0.08, 1, { pos: [0, 1.32, 0] });
-        len = 1.3; break;
+        w.cyl(wood, 1.9, 0.04, 0.05, 8, { pos: [0, 0.38, 0], colorVar: 0.08 });
+        w.torus(bronze, 0.14, 0.02, 12, { pos: [0, 1.36, 0], rot: [Math.PI / 2, 0, 0] });
+        w.ico(tint ? glow : this.c([0.66, 0.42, 1.0]), 0.09, 1, { pos: [0, 1.38, 0] });
+        len = 1.38; break;
+      case 'orb':
+        w.cyl(this.c([0.35, 0.25, 0.16]), 0.36, 0.03, 0.035, 8, { pos: [0, 0.05, 0] });
+        w.torus(bronze, 0.12, 0.018, 12, { pos: [0, 0.27, 0] });
+        w.sphere(tint ? glow : this.c([0.5, 0.75, 1.0]), 0.18, 12, { pos: [0, 0.32, 0] });
+        len = 0.34; break;
       case 'bow':
       case 'starbow': {
-        const c = L.weapon === 'bow' ? wood : this.c([0.95, 0.78, 0.36]);
-        const arc = MeshBuilder.CreateTorus('bow', { diameter: 1.2, thickness: 0.04, tessellation: 24 }, this.scene);
+        const c = weapon === 'bow' ? (tint ? glow : wood) : this.c(tint ?? [0.95, 0.78, 0.36]);
+        const arc = MeshBuilder.CreateTorus('bow', { diameter: 1.2, thickness: 0.045, tessellation: 24 }, this.scene);
         w.add(arc, c, { rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.35], pos: [0, 0, -0.02] });
+        w.box(this.c([0.95, 0.92, 0.85]), 0.006, 1.1, 0.006, { pos: [0, 0, 0.15] });
         len = 0.6; break;
       }
       default:
         break;
     }
     this.weaponTip.position.y = len;
-    if (w.count > 0) {
-      const mesh = w.build(`${this.root.name}_weapon`, this.material, false);
-      mesh.parent = this.joints.weapon;
+    if (weapon === 'bow' || weapon === 'starbow') this.joints.weapon.rotation.set(0, 0, 0);
+    const pushGear = (b: PropBuilder, parent: TransformNode, name: string): Mesh | null => {
+      if (b.count === 0) return null;
+      const mesh = b.build(`${this.root.name}_${name}`, this.material, false);
+      mesh.parent = parent;
       mesh.isPickable = false;
+      mesh.renderOutline = this.look.material !== 'marble';
+      mesh.outlineWidth = 0.012;
+      mesh.outlineColor = new Color3(0.12, 0.07, 0.04);
       this.meshes.push(mesh);
+      this.gearMeshes.push(mesh);
+      return mesh;
+    };
+    pushGear(w, this.joints.weapon, 'weapon');
+    const lh = pushGear(wl, this.joints.handL, 'weaponL');
+    if (lh) { lh.position.set(0, -0.03, 0.02); lh.rotation.x = Math.PI / 2; }
+
+    // offhand
+    const o = P();
+    let parent: TransformNode = this.joints.handL;
+    const armor = L.armor ? this.c(L.armor) : null;
+    switch (offhand) {
+      case 'shield': {
+        const sh = tint ? glow : armor ?? bronze;
+        o.cyl(sh, 0.06, 0.82, 0.82, 22, { pos: [0.08, -0.14, 0.02], rot: [0, 0, Math.PI / 2] });
+        o.torus([sh[0] * 0.8, sh[1] * 0.8, sh[2] * 0.8], 0.8, 0.04, 24, { pos: [0.11, -0.14, 0.02], rot: [0, 0, Math.PI / 2] });
+        o.sphere(L.crest ?? [0.7, 0.15, 0.1], 0.18, 10, { pos: [0.12, -0.14, 0.02], scale: [0.4, 1, 1] });
+        parent = this.joints.elbowL;
+        break;
+      }
+      case 'quiver':
+        o.cyl(tint ? glow : this.c([0.45, 0.3, 0.18]), 0.55, 0.13, 0.1, 10, { pos: [0.08, 0.15, -0.17], rot: [0.15, 0, -0.35] });
+        for (let i = 0; i < 4; i++) o.cyl(this.c([0.9, 0.88, 0.82]), 0.14, 0.02, 0.005, 4, { pos: [0.16 + i * 0.02, 0.48, -0.15 - (i % 2) * 0.03], rot: [0.15, 0, -0.35] });
+        parent = this.joints.chest;
+        break;
+      case 'tome':
+        o.box(tint ? glow : this.c([0.36, 0.16, 0.4]), 0.2, 0.26, 0.06, { pos: [-0.04, -0.08, 0.08], rot: [0.2, 0.3, 0] });
+        o.box(this.c([0.95, 0.9, 0.8]), 0.18, 0.24, 0.045, { pos: [-0.035, -0.08, 0.085], rot: [0.2, 0.3, 0] });
+        break;
+      case 'runestone':
+        o.ico(tint ? glow : this.c([0.2, 0.75, 0.7]), 0.08, 0, { pos: [0, -0.14, 0.12], scale: [1, 1.6, 1] });
+        break;
+      case 'astrolabe':
+        o.torus(tint ? glow : this.c([0.9, 0.72, 0.3]), 0.26, 0.015, 20, { pos: [0, -0.12, 0.14] });
+        o.torus(this.c([0.9, 0.72, 0.3]), 0.2, 0.012, 20, { pos: [0, -0.12, 0.14], rot: [Math.PI / 2, 0, 0.6] });
+        o.sphere(this.c([1, 0.95, 0.7]), 0.05, 8, { pos: [0, -0.12, 0.14] });
+        break;
+      default:
+        break;
     }
-    if (L.weapon === 'bow' || L.weapon === 'starbow') this.joints.weapon.rotation.set(0, 0, 0);
+    pushGear(o, parent, 'offhand');
   }
+  private gearKey: [string, string, string] = ['', '', ''];
+  private gearMeshes: Mesh[] = [];
 
   /** Brief white hit flash. */
   flash(): void { this.flashT = 0.12; }

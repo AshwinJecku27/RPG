@@ -8,7 +8,9 @@ import { HIP_HEIGHT, type CharacterModel, type JointName } from './CharacterMode
  * Rotation conventions (left-handed, model faces +Z): limb X+ swings it backward,
  * spine X+ leans forward, shoulder Z+ swings the right arm outward.
  */
-export type ActionKind = 'none' | 'dodge' | 'attack1' | 'attack2' | 'block' | 'hit' | 'pose';
+export type ActionKind =
+  | 'none' | 'dodge' | 'attack1' | 'attack2' | 'attack3' | 'heavy' | 'thrust' | 'cast' | 'shoot' | 'throw' | 'slam'
+  | 'block' | 'parry' | 'hit' | 'stagger' | 'dead' | 'channel' | 'pose' | 'sit' | 'wave';
 
 export interface AnimInput {
   /** horizontal speed, m/s */
@@ -136,6 +138,7 @@ export class CharacterAnimator {
 
     // ---- action layer ----
     let roll = 0;
+    if (inp.action !== 'dead') this.deadT = 0;
     const a = inp.actionT;
     switch (inp.action) {
       case 'dodge': {
@@ -189,6 +192,137 @@ export class CharacterAnimator {
         rate = 30;
         break;
       }
+      case 'attack3': {
+        // overhead finisher chop
+        const wind = smooth(0, 0.38, a), strike = smooth(0.36, 0.56, a), rec = smooth(0.62, 1, a);
+        const w = wind * (1 - rec);
+        t.shoulderR[0] = lerp(-0.2, -3.0, wind) + 2.9 * strike;
+        t.shoulderR[2] = 0.25 * w;
+        t.elbowR[0] = lerp(-0.3, -0.9, wind) + 0.8 * strike;
+        t.shoulderL[0] = lerp(-0.2, -2.6, wind) + 2.4 * strike; t.elbowL[0] = -0.6 * w;
+        t.spine[0] = -0.2 * wind + 0.55 * strike;
+        t.chest[1] = 0;
+        for (const j of ['shoulderR', 'elbowR', 'shoulderL', 'spine'] as JointName[]) this.blendRest(j, rec);
+        t.thighR[0] = -0.5 * w; t.kneeR[0] = 0.5 * w; t.thighL[0] = 0.35 * w;
+        bodyY -= 0.12 * strike * (1 - rec);
+        rate = 32;
+        break;
+      }
+      case 'heavy': {
+        const wind = smooth(0, 0.45, a), strike = smooth(0.45, 0.62, a), rec = smooth(0.66, 1, a);
+        const w = wind * (1 - rec);
+        t.shoulderR[0] = -1.4 * w;
+        t.shoulderR[2] = lerp(0.2, 1.6, wind) - 2.8 * strike;
+        t.elbowR[0] = -0.5 * w;
+        t.shoulderL[0] = -1.0 * w; t.shoulderL[2] = lerp(0, 0.8, wind) - 1.2 * strike;
+        t.chest[1] = lerp(0, -1.1, wind) + 2.0 * strike;
+        t.hips[1] = -0.3 * wind + 0.5 * strike;
+        t.spine[0] = 0.15 + 0.15 * strike;
+        for (const j of ['shoulderR', 'elbowR', 'shoulderL', 'chest', 'hips'] as JointName[]) this.blendRest(j, rec);
+        t.thighR[0] = -0.45 * w; t.kneeR[0] = 0.5 * w; t.thighL[0] = 0.35 * w; t.kneeL[0] = 0.3 * w;
+        bodyY -= 0.12 * w;
+        rate = 26;
+        break;
+      }
+      case 'thrust': {
+        const wind = smooth(0, 0.3, a), strike = smooth(0.28, 0.45, a), rec = smooth(0.55, 1, a);
+        const w = wind * (1 - rec);
+        t.shoulderR[0] = lerp(-0.4, -0.6, wind) - 0.9 * strike;
+        t.elbowR[0] = lerp(-0.4, -1.8, wind) + 1.6 * strike;
+        t.shoulderR[2] = 0.15;
+        t.chest[1] = lerp(0, 0.5, wind) - 0.7 * strike;
+        t.shoulderL[0] = -1.1 * w; t.elbowL[0] = -1.4 * w;
+        t.spine[0] = 0.1 + 0.25 * strike;
+        for (const j of ['shoulderR', 'elbowR', 'chest', 'spine'] as JointName[]) this.blendRest(j, rec);
+        t.thighR[0] = -0.6 * strike * (1 - rec); t.kneeR[0] = 0.6 * strike * (1 - rec); t.thighL[0] = 0.4 * strike * (1 - rec);
+        bodyY -= 0.1 * strike * (1 - rec);
+        rate = 34;
+        break;
+      }
+      case 'cast': {
+        const up = smooth(0, 0.35, a), rec = smooth(0.65, 1, a);
+        const w = up * (1 - rec);
+        t.shoulderR[0] = -1.55 * w; t.elbowR[0] = -0.25 * w; t.shoulderR[2] = -0.15 * w;
+        t.shoulderL[0] = -1.45 * w; t.elbowL[0] = -0.35 * w; t.shoulderL[2] = 0.15 * w;
+        t.spine[0] = 0.08 - 0.12 * w; t.head[0] = -0.1 * w;
+        rate = 24;
+        break;
+      }
+      case 'shoot': {
+        const draw = smooth(0, 0.45, a), rel = smooth(0.55, 0.62, a), rec = smooth(0.7, 1, a);
+        const w = draw * (1 - rec);
+        t.shoulderL[0] = -1.55 * w; t.shoulderL[1] = -0.1 * w; t.elbowL[0] = -0.05 * w;
+        t.shoulderR[0] = -1.45 * w; t.shoulderR[1] = 0.4 * w; t.shoulderR[2] = -0.5 * w;
+        t.elbowR[0] = (-2.3 + 1.2 * rel) * w;
+        t.chest[1] = -0.55 * w; t.head[1] = 0.5 * w; t.hips[1] = -0.15 * w;
+        rate = 26;
+        break;
+      }
+      case 'throw': {
+        const wind = smooth(0, 0.35, a), strike = smooth(0.35, 0.5, a), rec = smooth(0.55, 1, a);
+        const w = wind * (1 - rec);
+        t.shoulderR[0] = lerp(0, -2.6, wind) + 1.6 * strike; t.elbowR[0] = -1.2 * w + 0.9 * strike;
+        t.shoulderR[2] = 0.3 * w;
+        t.chest[1] = -0.5 * wind + 0.9 * strike;
+        t.shoulderL[0] = -1.0 * w;
+        for (const j of ['shoulderR', 'elbowR', 'chest'] as JointName[]) this.blendRest(j, rec);
+        rate = 30;
+        break;
+      }
+      case 'slam': {
+        const up = smooth(0, 0.4, a), down = smooth(0.4, 0.55, a), rec = smooth(0.62, 1, a);
+        const w = up * (1 - rec);
+        t.shoulderR[0] = (-2.9 + 2.6 * down) * w; t.shoulderL[0] = (-2.9 + 2.6 * down) * w;
+        t.elbowR[0] = -0.4 * w; t.elbowL[0] = -0.4 * w;
+        t.spine[0] = (-0.25 + 0.75 * down) * w;
+        t.thighR[0] = t.thighL[0] = -0.7 * down * (1 - rec); t.kneeR[0] = t.kneeL[0] = 1.1 * down * (1 - rec);
+        bodyY -= 0.28 * down * (1 - rec);
+        rate = 28;
+        break;
+      }
+      case 'parry': {
+        const k = Math.sin(Math.PI * Math.min(1, a));
+        t.shoulderR[0] = -1.6 * k; t.shoulderR[2] = -0.6 * k; t.elbowR[0] = -1.2 * k;
+        t.shoulderL[0] = -0.9 * k; t.elbowL[0] = -1.4 * k;
+        t.chest[1] = 0.45 * k; t.spine[0] = -0.1 * k;
+        rate = 40;
+        break;
+      }
+      case 'stagger': {
+        const k = Math.sin(Math.PI * Math.min(1, a));
+        t.spine[0] = -0.45 * k + Math.sin(this.time * 9) * 0.06; t.head[0] = 0.35 * k; t.neck[0] = 0.2 * k;
+        t.shoulderR[2] = 0.7 * k; t.shoulderL[2] = -0.7 * k; t.shoulderR[0] = 0.3 * k; t.shoulderL[0] = 0.3 * k;
+        t.thighL[0] = -0.3 * k; t.kneeL[0] = 0.6 * k; t.kneeR[0] = 0.4 * k;
+        bodyY -= 0.12 * k;
+        rate = 18;
+        break;
+      }
+      case 'dead': {
+        this.deadT = Math.min(1, this.deadT + dt * 2.2);
+        const k = smooth(0, 1, this.deadT);
+        roll = -1.42 * k;
+        bodyY = lerp(HIP_HEIGHT, 0.2, k);
+        t.shoulderR[2] = 1.2 * k; t.shoulderL[2] = -1.2 * k; t.elbowR[0] = -0.3; t.elbowL[0] = -0.4;
+        t.thighR[0] = -0.2 * k; t.kneeR[0] = 0.3 * k; t.thighL[0] = 0.1; t.head[1] = 0.4 * k;
+        rate = 8;
+        break;
+      }
+      case 'channel': {
+        t.shoulderR[0] = -2.6; t.shoulderL[0] = -2.6; t.shoulderR[2] = 0.35; t.shoulderL[2] = -0.35;
+        t.elbowR[0] = -0.2; t.elbowL[0] = -0.2; t.head[0] = -0.4; t.spine[0] = -0.1;
+        rate = 12;
+        break;
+      }
+      case 'sit':
+        bodyY = 0.5; t.thighR[0] = t.thighL[0] = -1.5; t.kneeR[0] = t.kneeL[0] = 1.5; t.spine[0] = 0.1;
+        t.shoulderR[0] = -0.3; t.elbowR[0] = -0.8; t.shoulderL[0] = -0.3; t.elbowL[0] = -0.8;
+        rate = 8;
+        break;
+      case 'wave': {
+        t.shoulderR[0] = -0.4; t.shoulderR[2] = 2.4 + Math.sin(this.time * 7) * 0.3; t.elbowR[0] = -0.5;
+        rate = 14;
+        break;
+      }
       case 'block':
         t.shoulderR[0] = -1.25; t.shoulderR[2] = -0.35; t.elbowR[0] = -1.25;
         t.shoulderL[0] = -1.1; t.shoulderL[2] = 0.3; t.elbowL[0] = -1.5;
@@ -217,9 +351,15 @@ export class CharacterAnimator {
       node.rotation.y += (tg[1] - node.rotation.y) * kk;
       node.rotation.z += (tg[2] - node.rotation.z) * kk;
     }
-    this.bodyY += (bodyY - this.bodyY) * (inp.action === 'dodge' ? 1 : kk);
+    this.bodyY += (bodyY - this.bodyY) * (inp.action === 'dodge' || inp.action === 'dead' ? 1 : kk);
     J.body.position.y = this.bodyY;
     J.body.rotation.x = roll;
+  }
+
+  private deadT = 0;
+  private blendRest(j: JointName, k: number): void {
+    const r = this.rest.get(j)!, t = this.target[j];
+    t[0] = lerp(t[0], r.x, k); t[1] = lerp(t[1], r.y, k); t[2] = lerp(t[2], r.z, k);
   }
 
   private apply(p: Pose): void {

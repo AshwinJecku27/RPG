@@ -62,5 +62,12 @@ public/assets/  models, animations, audio, textures (drop-in folders for Quatern
 - **Island scale:** coastline radius ≈ 1120 m (≈ 2.3 km across, ~6 min at run speed). Agora → shore ≈ 850 m.
 - **Day length:** 40 real minutes (`data/timeOfDay.ts`).
 - **Base path:** `/RPG/` (exact repo name) rather than `/rpg/`.
+- **Netcode transports:** `?net=local` runs multiplayer between browser tabs over BroadcastChannel (used for automated
+  tests, no backend needed); `?net=offline` forces solo. Default is Supabase Realtime (one channel `ithera-world`,
+  Presence + Broadcast event `m`). If Supabase is unreachable the game falls back to solo + localStorage saves.
+- **Authority:** smallest presence `joinedAt` wins; it also renews a DB lease (`claim_authority`) so only it can write
+  `world_state`. Loot is personal: the authority announces kills, each contributor rolls their own drops locally.
+- **Saves:** `save_character` RPC (atomic, security invoker so RLS applies). A synchronous localStorage backup is written on
+  unload; on load a newer backup wins.
 - **Single camera:** the main-menu orbit and the gameplay camera are the same `UniversalCamera`, so the post pipeline
   is configured once.

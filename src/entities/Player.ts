@@ -2,7 +2,7 @@ import {
   CharacterSupportedState, PhysicsCharacterController, Quaternion, Vector3, type CharacterSurfaceInfo, type Scene,
 } from '@babylonjs/core';
 import { CharacterModel } from './CharacterModel';
-import { CharacterAnimator, type ActionKind } from './CharacterAnimator';
+import { CharacterAnimator, type ActionKind, type AnimInput } from './CharacterAnimator';
 import type { Appearance } from '../data/appearances';
 import { MOVEMENT, STAMINA } from '../data/movement';
 import type { Input } from '../core/Input';
@@ -48,6 +48,7 @@ export class Player {
   onFootstep: (() => void) | null = null;
   onAction: ((a: ActionKind) => void) | null = null;
   private lastStepPhase = 0;
+  lastAnim: AnimInput = { speed: 0, localMove: { x: 0, z: 0 }, grounded: true, verticalVel: 0, sprinting: false, action: 'none', actionT: 0 };
   private stepAcc = 0;
 
   constructor(scene: Scene, look: Appearance, spawn: Vector3, yaw: number) {
@@ -229,7 +230,7 @@ export class Player {
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     const local = hs > 0.2 ? { x: (hv.x * cy - hv.z * sy) / hs, z: (hv.x * sy + hv.z * cy) / hs } : { x: 0, z: 0 };
     const actionT = this.action === 'block' ? 1 : this.actionDur > 0 ? Math.min(1, this.actionTime / this.actionDur) : 0;
-    this.anim.update(dt, {
+    this.lastAnim = {
       speed: this.action === 'dodge' ? 0 : hs,
       localMove: local,
       grounded: this.grounded,
@@ -237,7 +238,8 @@ export class Player {
       sprinting: this.sprinting,
       action: this.action,
       actionT,
-    });
+    };
+    this.anim.update(dt, this.lastAnim);
     this.model.update(dt);
 
     // footsteps

@@ -20,6 +20,17 @@ import { MainMenu } from '../ui/MainMenu';
 import { HUD } from '../ui/HUD';
 import { SettingsModal, PauseModal, CreditsModal, Modal } from '../ui/Modals';
 import { paintIslandMap } from '../ui/mapImage';
+import { Overlay } from '../ui/Overlay';
+import { Toasts } from '../ui/Toasts';
+import { LoginModal } from '../ui/LoginModal';
+import { Auth, type AuthUser } from '../net/Auth';
+import { supabaseReachable } from '../net/supabaseClient';
+import { LocalTransport, SoloTransport, SupabaseTransport, watchOnline, type PeerInfo, type Transport } from '../net/Transport';
+import { NetSession } from '../net/NetSession';
+import { PlayerSync } from '../net/PlayerSync';
+import { LocalSaveStore, SupabaseSaveStore, type SaveStore } from '../net/SaveStore';
+import { newCharacter, type CharacterSave } from '../progression/save';
+import { NET } from '../data/net';
 
 type State = 'loading' | 'menu' | 'playing' | 'paused';
 
@@ -49,6 +60,17 @@ export class Game {
   private hintTimer = 0;
   private detectedLevel: GraphicsLevel = 'medium';
   private transition = 0;
+  readonly auth = new Auth();
+  net: NetSession | null = null;
+  sync: PlayerSync | null = null;
+  store: SaveStore = new LocalSaveStore();
+  save!: CharacterSave;
+  overlay!: Overlay;
+  toasts!: Toasts;
+  private login!: LoginModal;
+  private connecting = false;
+  private autosaveT = 0;
+  private knownPeers = new Set<string>();
 
   constructor(canvas: HTMLCanvasElement, private ui: HTMLElement) {
     this.engine = new Engine(canvas, false, { stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }, false);
@@ -83,12 +105,15 @@ export class Game {
 
     // UI
     this.menu = new MainMenu(this.ui, {
-      onPlay: () => this.play(),
+      onPlay: () => { void this.play(); },
       onSettings: () => this.settingsModal.open(),
       onCredits: () => this.creditsModal.open(),
       onClick: () => { this.audio.start(); this.audio.click(); },
     });
+    this.overlay = new Overlay(this.ui, this.scene, this.camera, this.engine);
     this.hud = new HUD(this.ui);
+    this.toasts = new Toasts(this.ui);
+    this.login = new LoginModal(this.ui, this.auth);
     this.hud.setMap(paintIslandMap(this.world.hm, 512), this.world.hm);
     this.settingsModal = new SettingsModal(this.ui, this.settings, () => this.detectedLevel);
     this.creditsModal = new CreditsModal(this.ui);
@@ -104,6 +129,8 @@ export class Game {
     this.settings.onChange(() => this.applySettings());
 
     window.addEventListener('keydown', (e) => this.onKey(e));
+    window.addEventListener('beforeunload', () => this.flushSave(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.flushSave(true); });
     document.addEventListener('pointerlockchange', () => this.onPointerLockChange());
 
     progress(1, 'The island awaits');
@@ -151,8 +178,17 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ state changes
-  private play(): void {
+  private async play(): Promise<void> {
+    if (this.connecting) return;
     this.audio.start();
+    if (!this.save) {
+      this.connecting = true;
+      let ok = false;
+      try { ok = await this.connect(); } catch (e) { console.error(e); this.menu.setStatus(`Could not start: ${(e as Error).message}`); }
+      this.connecting = false;
+      if (!ok) return;
+      this.menu.setStatus('');
+    }
     this.menu.hide();
     this.state = 'playing';
     this.input.enabled = true;
@@ -160,7 +196,9 @@ export class Game {
     if (!this.hasPlayed) {
       this.hasPlayed = true;
       this.tod.t = START_TIME;
-      this.player.teleport(this.world.spawn, this.world.spawnYaw);
+      const sp = this.save.pos;
+      if (sp) this.player.teleport(new Vector3(sp.x, sp.y, sp.z), sp.yaw);
+      else this.player.teleport(this.world.spawn, this.world.spawnYaw);
       this.hintTimer = 16;
       this.hud.toggleHint(true);
     }
@@ -189,6 +227,7 @@ export class Game {
   }
 
   private toMenu(): void {
+    this.flushSave();
     this.state = 'menu';
     this.input.enabled = false;
     this.input.unlock();
@@ -197,6 +236,130 @@ export class Game {
     this.tod.paused = true;
     this.tod.t = MENU_TIME;
     this.world.atmosphere.fogScale = 0.45;
+  }
+
+  // ------------------------------------------------------------------ accounts & network
+  private askLogin(): Promise<AuthUser | 'offline' | 'cancel'> {
+    return new Promise((resolve) => {
+      this.login.onDone = resolve;
+      this.login.open();
+      watchOnline((n) => this.login.setOnline(n)).then((stop) => {
+        const prev = this.login.onDone;
+        this.login.onDone = (r) => { stop(); prev?.(r); };
+      }).catch(() => this.login.setOnline([]));
+    });
+  }
+
+  /** Resolve account → save → network. Returns false if the player backed out. */
+  private async connect(): Promise<boolean> {
+    const params = new URLSearchParams(location.search);
+    const mode = params.get('net');
+    let transport: Transport;
+    let signedIn = false;
+    let name = 'Castaway';
+    if (mode === 'local') {
+      let slot = params.get('slot');
+      if (!slot) { slot = sessionStorage.getItem('ithera.slot') ?? Math.random().toString(36).slice(2, 7); sessionStorage.setItem('ithera.slot', slot); }
+      this.store = new LocalSaveStore(`local.${slot}`);
+      transport = new LocalTransport(`local_${slot}`);
+      name = params.get('name') ?? `Traveller ${slot.toUpperCase()}`;
+    } else if (mode === 'offline') {
+      this.store = new LocalSaveStore('offline');
+      transport = new SoloTransport('solo');
+    } else {
+      this.menu.setStatus('Reaching the island…');
+      const reachable = await supabaseReachable();
+      let user: AuthUser | null = null;
+      if (reachable) {
+        user = await this.auth.restore().catch(() => null);
+        if (!user) {
+          this.menu.setStatus('');
+          const r = await this.askLogin();
+          if (r === 'cancel') return false;
+          if (r !== 'offline') user = r;
+        }
+      } else {
+        this.toasts.show('The island server is out of reach, so this session is offline.', 'warn', 6000);
+      }
+      if (user) {
+        this.store = new SupabaseSaveStore(user.id);
+        transport = new SupabaseTransport(user.id);
+        signedIn = true;
+        name = user.username;
+      } else {
+        this.store = new LocalSaveStore('offline');
+        transport = new SoloTransport('solo');
+      }
+    }
+    this.menu.setStatus('Reading your fate…');
+    let save = await this.store.load().catch((e: Error) => { this.toasts.show(`Could not load your save: ${e.message}`, 'warn'); return null; });
+    if (!save) save = newCharacter(name);
+    if (signedIn || mode === 'local') save.name = name;
+    this.save = save;
+
+    this.menu.setStatus('Joining the others…');
+    this.net = new NetSession(transport, signedIn);
+    try {
+      await this.net.connect(this.peerInfo());
+    } catch (e) {
+      console.warn('[net] falling back to solo', e);
+      this.toasts.show('Could not join the shared world. Playing solo for now.', 'warn', 6000);
+      this.net = new NetSession(new SoloTransport('solo'), signedIn);
+      await this.net.connect(this.peerInfo());
+    }
+    this.wireNet();
+    return true;
+  }
+
+  private joinedAt = Date.now();
+  peerInfo(): PeerInfo {
+    return {
+      id: this.net?.selfId ?? 'solo', name: this.save.name, joinedAt: this.joinedAt, level: this.save.level,
+      cls: this.save.cls, zone: this.world.atmosphere.currentZone.id, party: null,
+    };
+  }
+
+  private wireNet(): void {
+    const net = this.net!;
+    this.sync = new PlayerSync(this.scene, net, this.overlay, this.renderer);
+    this.sync.makeSnap = () => {
+      const p = this.player, a = p.lastAnim;
+      return {
+        x: +p.position.x.toFixed(2), y: +p.position.y.toFixed(2), z: +p.position.z.toFixed(2), yw: +p.yaw.toFixed(3),
+        a: a.action, at: +a.actionT.toFixed(2), sp: +a.speed.toFixed(2), lx: +a.localMove.x.toFixed(2), lz: +a.localMove.z.toFixed(2),
+        g: a.grounded ? 1 : 0, vy: +a.verticalVel.toFixed(1), sr: a.sprinting ? 1 : 0, hp: Math.round(p.hp), mhp: Math.round(p.maxHp),
+      };
+    };
+    this.sync.makeFull = () => ({
+      nm: this.save.name, cls: this.save.cls, lv: this.save.level, wm: this.player.model.look.weapon ?? 'none', om: this.player.model.look.offhand ?? 'none',
+      tn: null, pvp: this.save.data.pvp ? 1 : 0, pt: null, zn: this.world.atmosphere.currentZone.id, ttl: '',
+    });
+    net.onPeers = (peers) => {
+      for (const p of peers) {
+        if (p.id !== net.selfId && !this.knownPeers.has(p.id) && this.state !== 'menu') this.toasts.show(`${p.name} washed ashore`, 'good');
+        this.knownPeers.add(p.id);
+      }
+      for (const id of [...this.knownPeers]) {
+        if (!peers.some((p) => p.id === id)) {
+          this.knownPeers.delete(id);
+          const r = this.sync?.remotes.get(id);
+          if (r) this.toasts.show(`${r.name} left the isle`, 'info');
+        }
+      }
+    };
+    net.onAuthorityChange = (mine) => {
+      if (mine && net.online && net.peers.length > 1) this.toasts.show('You now keep the island’s balance (world authority)', 'info');
+    };
+    for (const p of net.peers) this.knownPeers.add(p.id);
+  }
+
+  /** Write the save: async to the store; on unload also a synchronous local backup. */
+  flushSave(unloading = false): void {
+    if (!this.save || !this.player) return;
+    const p = this.player.position;
+    if (this.state !== 'menu') this.save.pos = { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +this.player.yaw.toFixed(3) };
+    if (unloading) { this.store.backup(this.save); this.net?.send({ t: 'bye' }); }
+    void this.store.save(this.save);
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -233,6 +396,10 @@ export class Game {
       this.tpc.update(rawDt, playing ? this.input : (this.input as Input), this.player.position);
       this.world.update(dt, this.camera.position, this.player.position, this.tod, this.renderer, this.transition > 0.99);
       this.transition = 0;
+      this.sync?.update(rawDt, this.camera.position);
+      this.autosaveT += rawDt;
+      if (this.autosaveT > NET.autosave) { this.autosaveT = 0; this.flushSave(); }
+      this.overlay.update(rawDt);
 
       this.hud.update(rawDt, {
         hp: this.player.hp, maxHp: this.player.maxHp,

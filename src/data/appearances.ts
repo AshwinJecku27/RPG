@@ -16,7 +16,7 @@ export interface Appearance {
   hairStyle: 'short' | 'long' | 'bald' | 'tied';
   build: number; // 0.9 .. 1.15 shoulder/torso scale
   height: number; // overall scale
-  weapon?: 'oar' | 'spear' | 'sword' | 'bow' | 'staff' | 'starbow' | 'none';
+  weapon?: 'oar' | 'spear' | 'sword' | 'greatsword' | 'daggers' | 'bow' | 'staff' | 'orb' | 'starbow' | 'none';
   offhand?: 'shield' | 'quiver' | 'tome' | 'runestone' | 'astrolabe' | 'none';
   glowEyes?: RGB;
   /** whole-body material override, e.g. marble statues or driftwood husks */
