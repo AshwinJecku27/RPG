@@ -1,0 +1,66 @@
+# ITHERA: Isle of the Sealed Titan (project rules)
+
+A 3D browser multiplayer action-RPG for a private group of ~5–6 friends. The full design lives in
+the original build prompt; this file is the short version every contributor (human or AI) follows.
+
+## Design pillars (override everything else)
+1. **Built for ~5 players.** Compact, dense island (Agora → any zone entrance ≈ 2–3 min run, across ≈ 6–8 min).
+   Agora is the hub; every route passes near it. Finding friends must be effortless.
+2. **Progress together.** Level catch-up XP, party scaling / level sync, shareable story steps.
+3. **Finishable story (15–25 h, 7 bosses), then the real game:** builds, Mythic farming, secrets, PvP. Lv 100 in ~30–40 h.
+4. **Every class feels unique.** Weapon types are shared; the class layer (weapon skills, finishers, passives) and the
+   **class-locked offhand** define identity.
+
+## Tech stack (do not substitute without asking)
+TypeScript (strict) · Vite · Babylon.js 9 (`@babylonjs/core`, `gui`, `loaders`, `materials`; `inspector` dev-only) ·
+Havok physics · Supabase (Auth, Postgres + RLS, Realtime Broadcast/Presence) · GitHub Pages via Actions · lil-gui (F1).
+
+## Security rule (never break)
+- Only the Supabase **publishable** key (`sb_publishable_…`) may appear in the frontend (`src/net/supabaseConfig.ts`).
+- The **secret** key (`sb_secret_…`) must never appear in code, `.env` files read by Vite, commits or logs.
+- All protection = Row Level Security + `security definer` functions; elevated work goes in Edge Functions.
+- `.env*` is gitignored (except `.env.example`).
+
+## Code layout
+```
+src/core        engine bootstrap, Game loop, input, camera, renderer (lights/shadows/post), settings, audio, dev panel
+src/net         supabase config/client, auth, presence, authority election, sync (Milestone 2+)
+src/world       heightmap, terrain, sky, ocean, vegetation scatter, Agora/shore/shrine/landmark sets, atmosphere
+src/combat      hit detection, damage formula, parry/dodge/posture, status effects (Milestone 3+)
+src/entities    player, character model + procedural animator, targets (dummies/husks), later enemies/NPCs
+src/ai src/progression src/items src/story   (later milestones)
+src/ui          DOM UI: loading, main menu, HUD, modals (settings/pause/about), minimap painter
+src/data        ALL content + tuning as typed TS: zones, world layout, movement, keybinds, graphics presets,
+                time-of-day keys, appearances, gods…
+supabase/       SQL migrations (tables + RLS) and seed data
+public/assets/  models, animations, audio, textures (drop-in folders for Quaternius/Kenney/Mixamo)
+```
+**Rule:** no content hardcoded in logic. New zones/abilities/items/enemies/quests = edit `/src/data` only.
+
+## Conventions
+- World axes: x = east, z = north, y = up, metres. Agora at the origin, plateau height 24 m. Sea level 0.
+- Models face +Z; +X is the character's right. Limb rotation: +X swings a hanging limb backward.
+- Physics filter bits in `src/core/collision.ts` (WORLD=1, CHARACTER=2). Static props add colliders through
+  `world/Colliders.ts` (one compound static body per set).
+- Props are built with `world/meshKit.ts` `PropBuilder` (vertex-coloured primitives merged into one mesh, shared
+  material). Scattered props use `ScatterLayer` (thin instances in culled spatial cells).
+- UI is DOM + CSS (`src/styles/main.css`), style "Sunlit Myth": umber/bronze panels, gold rules, meander band,
+  Cinzel headings, Inter body, sentence case, no all-caps labels.
+- Graphics presets live in `data/graphicsPresets.ts`; auto-detected on first launch (`core/Settings.ts`).
+
+## Workflow
+- Build in milestone order (see prompt §15). Keep the game runnable after every milestone.
+- After each milestone: `npm run build`, run in Playwright, look at screenshots, fix console errors, commit, push to
+  `main` (deploys to GitHub Pages: `https://ashwinjecku27.github.io/RPG/`), verify the Actions run and the live URL.
+- Vite `base` is `/RPG/` for builds (the repo is named `RPG`; GitHub Pages paths are case-sensitive).
+
+## Decisions log (ambiguities resolved)
+- **Assets:** the build environment cannot reach quaternius.com / kenney.nl, so Milestone 1 ships fully procedural,
+  stylized stand-ins (characters, trees, buildings, audio). `CharacterModel` exposes `root`/`joints`/`meshes` so a
+  rigged GLB can replace it later. See `public/assets/README.md` for the packs and file names to drop in.
+- **Audio** is synthesized with WebAudio (surf, wind, lyre-and-drone score, combat/UI sounds) until CC0 packs are added.
+- **Island scale:** coastline radius ≈ 1120 m (≈ 2.3 km across, ~6 min at run speed). Agora → shore ≈ 850 m.
+- **Day length:** 40 real minutes (`data/timeOfDay.ts`).
+- **Base path:** `/RPG/` (exact repo name) rather than `/rpg/`.
+- **Single camera:** the main-menu orbit and the gameplay camera are the same `UniversalCamera`, so the post pipeline
+  is configured once.
