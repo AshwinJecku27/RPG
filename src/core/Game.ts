@@ -297,7 +297,11 @@ export class Game {
       this.hasPlayed = true;
       this.tod.t = START_TIME;
       const sp = this.save.pos;
-      if (sp) this.player.teleport(new Vector3(sp.x, sp.y, sp.z), sp.yaw);
+      if (sp) {
+        // never restore inside the ground (the terrain can change between versions)
+        const ground = sp.y > -60 ? this.world.hm.getHeight(sp.x, sp.z) + 0.3 : -Infinity;
+        this.player.teleport(new Vector3(sp.x, Math.max(sp.y, ground), sp.z), sp.yaw);
+      }
       else this.player.teleport(this.world.spawn, this.world.spawnYaw);
       this.hintTimer = 16;
       this.hud.toggleHint(true);
@@ -806,10 +810,10 @@ export class Game {
 
     if (this.state === 'menu' || this.state === 'loading') {
       this.menuAngle += rawDt * 0.03;
-      const r = 620;
-      const pos = new Vector3(Math.sin(this.menuAngle) * r, 150 + Math.sin(this.menuAngle * 0.7) * 20, Math.cos(this.menuAngle) * r);
+      const r = 330;
+      const pos = new Vector3(Math.sin(this.menuAngle) * r, 95 + Math.sin(this.menuAngle * 0.7) * 12, Math.cos(this.menuAngle) * r);
       this.camera.position.copyFrom(pos);
-      this.camera.setTarget(new Vector3(Math.sin(this.menuAngle + 0.5) * 60, 30, Math.cos(this.menuAngle + 0.5) * 60));
+      this.camera.setTarget(new Vector3(Math.sin(this.menuAngle + 0.5) * 30, 24, Math.cos(this.menuAngle + 0.5) * 30));
       this.world.update(rawDt, pos, new Vector3(0, 0, 0), this.tod, this.renderer, this.state === 'loading');
     } else {
       const playing = this.state === 'playing';

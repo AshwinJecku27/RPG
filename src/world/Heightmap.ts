@@ -58,15 +58,18 @@ export class Heightmap {
     const R = this.coastRadius(x, z);
     const d = dist / R;
     const N = this.noise;
+    // noise is sampled in "design space" so hills keep their shape when the island is resized
+    const F = WORLD.featureScale;
+    const nu = x / F, nv = z / F;
 
     // land vs. sea floor
     const land = smoothstep(1.02, 0.8, d);
-    const seabed = -3 - 32 * smoothstep(0.98, 1.4, d) + 2 * N.noise(x / 80, z / 80);
-    const rolling = 0.5 + 0.5 * N.fbm(x / 520, z / 520, 4);
-    let hills = 6 + 34 * rolling + 7 * N.fbm(x / 110 + 9, z / 110, 3);
+    const seabed = -3 - 26 * smoothstep(0.98, 1.4, d) + 2 * N.noise(nu / 80, nv / 80);
+    const rolling = 0.5 + 0.5 * N.fbm(nu / 520, nv / 520, 4);
+    let hills = 4 + 22 * rolling + 4 * N.fbm(nu / 110 + 9, nv / 110, 3);
     // coastal shelf: gentle beaches near the shore
     const shelf = smoothstep(0.98, 0.84, d);
-    hills = lerp(1.2 + 2 * N.noise(x / 60, z / 60), hills, shelf);
+    hills = lerp(1.2 + 2 * N.noise(nu / 60, nv / 60), hills, shelf);
     let h = lerp(seabed, hills, land);
 
     // --- Stormspire Peak: jagged mountain to the north ---
@@ -74,7 +77,7 @@ export class Heightmap {
       const s = WORLD.stormspire;
       const dd = Math.hypot(x - s.center[0], z - s.center[1]);
       const m = Math.exp(-Math.pow(dd / s.radius, 2) * 2.2);
-      const ridge = N.ridged(x / 160, z / 160, 4);
+      const ridge = N.ridged(nu / 160, nv / 160, 4);
       h += m * (s.height * 0.75 + s.height * 0.45 * ridge);
     }
     // --- Ember Caldera volcano with crater ---
@@ -82,36 +85,36 @@ export class Heightmap {
       const v = WORLD.volcano;
       const dd = Math.hypot(x - v.center[0], z - v.center[1]);
       const cone = Math.pow(clamp(1 - dd / v.radius, 0, 1), 1.7);
-      const rimH = h + v.height * Math.pow(1 - (v.craterRadius + 10) / v.radius, 1.7);
-      h += cone * v.height * (1 + 0.08 * N.noise(x / 40, z / 40));
+      const rimH = h + v.height * Math.pow(1 - (v.craterRadius + 6) / v.radius, 1.7);
+      h += cone * v.height * (1 + 0.08 * N.noise(nu / 40, nv / 40));
       // raised rim, then a flat-bottomed crater
-      h += 8 * smoothstep(v.craterRadius + 45, v.craterRadius + 10, dd) * smoothstep(v.craterRadius - 5, v.craterRadius + 10, dd);
-      h = lerp(h, rimH - v.craterDepth + 2 * N.noise(x / 12, z / 12), smoothstep(v.craterRadius + 8, v.craterRadius - 12, dd));
+      h += 6 * smoothstep(v.craterRadius + 24, v.craterRadius + 6, dd) * smoothstep(v.craterRadius - 3, v.craterRadius + 6, dd);
+      h = lerp(h, rimH - v.craterDepth + 1.5 * N.noise(nu / 12, nv / 12), smoothstep(v.craterRadius + 5, v.craterRadius - 8, dd));
     }
     // --- Labyrinth plateau ---
     {
       const l = WORLD.labyrinth;
       const dd = Math.hypot(x - l.center[0], z - l.center[1]);
-      h = lerp(h, l.height + 1.5 * N.noise(x / 50, z / 50), smoothstep(l.radius + 80, l.radius, dd));
+      h = lerp(h, l.height + 1.0 * N.noise(nu / 50, nv / 50), smoothstep(l.radius + 40, l.radius, dd));
     }
     // --- Sunken Temple: drowned lowland lagoon ---
     {
       const s = WORLD.sunken;
       const dd = Math.hypot(x - s.center[0], z - s.center[1]);
-      h = lerp(h, -2.5 + 3 * N.noise(x / 45, z / 45), smoothstep(s.radius, s.radius * 0.45, dd));
+      h = lerp(h, -2.5 + 3 * N.noise(nu / 45, nv / 45), smoothstep(s.radius, s.radius * 0.45, dd));
     }
     // --- Shipwreck cove: sandy bowl ringed by cliffs ---
     {
       const c = WORLD.cove;
       const dd = Math.hypot(x - c.center[0], z - c.center[1]);
-      const inward = clamp((z - (c.center[1] - 80)) / (c.radius + 80), 0, 1);
-      const beach = 0.6 + inward * 5.5 + 0.8 * N.noise(x / 30, z / 30);
+      const inward = clamp((z - (c.center[1] - 40)) / (c.radius + 40), 0, 1);
+      const beach = 0.6 + inward * 4.5 + 0.8 * N.noise(nu / 30, nv / 30);
       const mask = smoothstep(c.radius + c.blend, c.radius, dd);
       const target = Math.min(h, beach);
       h = lerp(h, target, mask);
       // raise the rim into proper cliffs
-      const rim = smoothstep(c.radius - 10, c.radius + 30, dd) * smoothstep(c.radius + 160, c.radius + 40, dd);
-      if (h > 4) h += rim * 10 * (0.6 + 0.4 * N.noise(x / 25, z / 25));
+      const rim = smoothstep(c.radius - 5, c.radius + 15, dd) * smoothstep(c.radius + 80, c.radius + 20, dd);
+      if (h > 4) h += rim * 8 * (0.6 + 0.4 * N.noise(nu / 25, nv / 25));
     }
     // --- Agora plateau (flat, central, slightly raised) ---
     {
@@ -133,12 +136,12 @@ export class Heightmap {
         const [ax, az] = pts[i];
         const [bx, bz] = pts[i + 1];
         const len = Math.hypot(bx - ax, bz - az);
-        const steps = Math.max(1, Math.ceil(len / 15));
+        const steps = Math.max(1, Math.ceil(len / 10));
         for (let s = 0; s < steps; s++) {
           const t = s / steps;
           // gentle curvature via noise offset perpendicular to the segment
           const px = lerp(ax, bx, t), pz = lerp(az, bz, t);
-          const wob = this.noise2.noise(px / 140, pz / 140) * 18 * Math.sin(Math.PI * t);
+          const wob = this.noise2.noise(px / 70, pz / 70) * 9 * Math.sin(Math.PI * t);
           const nx = -(bz - az) / len, nz = (bx - ax) / len;
           samples.push({ x: px + nx * wob, z: pz + nz * wob, h: 0 });
         }
@@ -261,7 +264,7 @@ export class Heightmap {
       sr += t.sand[0] * w; sg += t.sand[1] * w; sb += t.sand[2] * w;
     }
     const N = this.noise;
-    const dry = clamp(0.5 + 0.7 * N.fbm(x / 140, z / 140, 3), 0, 1);
+    const dry = clamp(0.32 + 0.6 * N.fbm(x / 140, z / 140, 3), 0, 1);
     let r = lerp(gr, dr, dry), g = lerp(gg, dg, dry), b = lerp(gb, db, dry);
     // sand near sea level
     const sandW = smoothstep(3.2, 1.6, h);
@@ -275,14 +278,18 @@ export class Heightmap {
     const rockW = smoothstep(0.24, 0.42, slope + 0.05 * N.noise(x / 20, z / 20));
     r = lerp(r, rr, rockW); g = lerp(g, rg, rockW); b = lerp(b, rb, rockW);
     // snow on the high peak
-    const snow = smoothstep(175, 205, h + 12 * N.noise(x / 40, z / 40)) * (1 - rockW * 0.5);
+    const snow = smoothstep(108, 128, h + 8 * N.noise(x / 30, z / 30)) * (1 - rockW * 0.5);
     r = lerp(r, 0.94, snow); g = lerp(g, 0.95, snow); b = lerp(b, 0.98, snow);
     // dirt roads
     const dirt = road * (1 - wet);
-    r = lerp(r, 0.7, dirt); g = lerp(g, 0.58, dirt); b = lerp(b, 0.42, dirt);
-    // painterly variation
-    const v = 1 + 0.07 * N.noise(x / 9, z / 9) + 0.05 * N.noise(x / 37 + 50, z / 37);
-    out[0] = clamp(r * v, 0, 1); out[1] = clamp(g * v, 0, 1); out[2] = clamp(b * v, 0, 1);
+    r = lerp(r, 0.7, dirt); g = lerp(g, 0.56, dirt); b = lerp(b, 0.4, dirt);
+    // cartoon palette: broad, clean patches (quantized noise) and punchy saturation
+    const patch = Math.round((N.noise(x / 38 + 50, z / 38) * 0.5 + 0.5) * 3) / 3;
+    const v = 0.95 + 0.1 * patch + 0.02 * N.noise(x / 9, z / 9);
+    const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+    const sat = 1.12;
+    r = lum + (r - lum) * sat; g = lum + (g - lum) * sat; b = lum + (b - lum) * sat;
+    out[0] = clamp(r * v * 0.96, 0, 1); out[1] = clamp(g * v * 0.93, 0, 1); out[2] = clamp(b * v * 0.96, 0, 1);
     return out;
   }
 }

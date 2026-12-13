@@ -47,20 +47,20 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
 
   // ---------------- plaza ----------------
   const plaza = new PropBuilder(scene);
-  plaza.cyl(MARBLE_D, 0.5, 124, 125, 64, { pos: [0, Y - 0.2, 0], colorVar: 0.02 });
+  plaza.cyl(MARBLE_D, 0.5, 63, 64, 64, { pos: [0, Y - 0.2, 0], colorVar: 0.02 });
   for (let i = 0; i < 6; i++) {
-    const r = 118 - i * 18;
+    const r = 60 - i * 9.5;
     plaza.cyl(i % 2 ? MARBLE : [0.88, 0.85, 0.78], 0.5, r, r, 64, { pos: [0, Y - 0.19 + i * 0.02, 0], colorVar: 0.02 });
   }
   // inlaid terracotta meander ring
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    plaza.box(TERRACOTTA, 2.2, 0.06, 0.5, { pos: [Math.cos(a) * 46, Y + 0.2, Math.sin(a) * 46], rot: [0, -a + Math.PI / 2, 0] });
-    plaza.box(TERRACOTTA, 0.5, 0.06, 1.4, { pos: [Math.cos(a + 0.03) * 46.6, Y + 0.2, Math.sin(a + 0.03) * 46.6], rot: [0, -a + Math.PI / 2, 0] });
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2;
+    plaza.box(TERRACOTTA, 2.2, 0.06, 0.5, { pos: [Math.cos(a) * 24, Y + 0.2, Math.sin(a) * 24], rot: [0, -a + Math.PI / 2, 0] });
+    plaza.box(TERRACOTTA, 0.5, 0.06, 1.4, { pos: [Math.cos(a + 0.03) * 24.6, Y + 0.2, Math.sin(a + 0.03) * 24.6], rot: [0, -a + Math.PI / 2, 0] });
   }
   // paved avenues to each gate
   for (const a of gates) {
-    for (let r = 64; r < 150; r += 3.2) {
+    for (let r = 34; r < 82; r += 3.2) {
       plaza.box(i2(rnd) ? MARBLE_D : STONE, 6.5, 0.3, 3.0, { pos: [Math.cos(a) * r, Y - 0.05, Math.sin(a) * r], rot: [0, -a + Math.PI / 2, 0], colorVar: 0.08 });
     }
   }
@@ -68,11 +68,11 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
 
   // ---------------- fountain ----------------
   const ft = new PropBuilder(scene);
-  ft.cyl(MARBLE, 0.9, 16, 16.5, 32, { pos: [0, Y + 0.35, 0] });
-  ft.cyl([0.3, 0.62, 0.68], 0.1, 15, 15, 32, { pos: [0, Y + 0.72, 0] });
+  ft.cyl(MARBLE, 0.9, 8, 8.5, 32, { pos: [0, Y + 0.35, 0] });
+  ft.cyl([0.3, 0.62, 0.68], 0.1, 7.3, 7.3, 32, { pos: [0, Y + 0.72, 0] });
   ft.cyl(MARBLE_D, 2.2, 1.6, 2.2, 12, { pos: [0, Y + 1.5, 0] });
-  ft.cyl(MARBLE, 0.4, 5.5, 5, 24, { pos: [0, Y + 2.7, 0] });
-  ft.cyl([0.3, 0.62, 0.68], 0.06, 5, 5, 24, { pos: [0, Y + 2.92, 0] });
+  ft.cyl(MARBLE, 0.4, 4.2, 3.8, 24, { pos: [0, Y + 2.7, 0] });
+  ft.cyl([0.3, 0.62, 0.68], 0.06, 3.7, 3.7, 24, { pos: [0, Y + 2.92, 0] });
   ft.cyl(MARBLE_D, 1.6, 0.6, 0.9, 10, { pos: [0, Y + 3.6, 0] });
   ft.sphere(BRONZE, 1.0, 12, { pos: [0, Y + 4.6, 0] });
   meshes.push(ft.build('fountain', mat));
@@ -89,7 +89,7 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
   // ---------------- Temple of the Pentarchy (north) ----------------
   {
     const t = new PropBuilder(scene);
-    const cx = 0, cz = 98, W = 24, D = 36;
+    const cx = 0, cz = 57.5, W = 24, D = 36;
     for (let s = 0; s < 3; s++) {
       t.box(s % 2 ? MARBLE : MARBLE_D, W + 6 - s * 2, 0.6, D + 6 - s * 2, { pos: [cx, Y + 0.3 + s * 0.6, cz], colorVar: 0.03 });
     }
@@ -130,11 +130,11 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
   // ---------------- Stoas (east & west colonnades) ----------------
   for (const side of [1, -1]) {
     const s = new PropBuilder(scene);
-    const x0 = 84 * side;
-    const len = 76;
+    const x0 = 46 * side;
+    const len = 46;
     s.box(MARBLE_D, 10, 0.6, len + 2, { pos: [x0, Y + 0.3, 0] });
-    for (let i = 0; i < 12; i++) {
-      const z = -len / 2 + 2 + (i * (len - 4)) / 11;
+    for (let i = 0; i < 8; i++) {
+      const z = -len / 2 + 2 + (i * (len - 4)) / 7;
       column(s, x0 - 3.6 * side, Y + 0.6, z, 6, 0.9);
       col.cylinder(x0 - 3.6 * side, Y, z, 6.6, 0.45);
     }
@@ -143,8 +143,8 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
     s.box(MARBLE, 10.4, 0.8, len + 1, { pos: [x0, Y + 7, 0] });
     s.box(TERRACOTTA, 11, 0.5, len + 1.6, { pos: [x0 + 0.6 * side, Y + 7.8, 0], rot: [0, 0, -0.12 * side] });
     // shop doorways along the back wall
-    for (let i = 0; i < 6; i++) {
-      const z = -len / 2 + 7 + i * ((len - 14) / 5);
+    for (let i = 0; i < 4; i++) {
+      const z = -len / 2 + 7 + i * ((len - 14) / 3);
       s.box(i % 2 ? AEGEAN : [0.36, 0.24, 0.16], 0.2, 2.6, 1.6, { pos: [x0 + 3.95 * side, Y + 1.9, z] });
     }
     meshes.push(s.build(side > 0 ? 'stoaEast' : 'stoaWest', mat));
@@ -156,7 +156,7 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
     const awnings: RGB[] = [TERRACOTTA, AEGEAN, [0.86, 0.68, 0.3], [0.5, 0.58, 0.32], [0.62, 0.24, 0.3]];
     for (let i = 0; i < 6; i++) {
       const a = -0.35 - i * 0.2;
-      const r = 54;
+      const r = 27;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       const yaw = -a - Math.PI / 2;
       const stall = new PropBuilder(scene);
@@ -182,15 +182,15 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
   {
     const h = new PropBuilder(scene);
     let placed = 0;
-    for (let tries = 0; tries < 400 && placed < 30; tries++) {
+    for (let tries = 0; tries < 400 && placed < 20; tries++) {
       const a = rnd() * Math.PI * 2;
-      const r = 106 + rnd() * 36;
+      const r = 57 + rnd() * 16;
       if (angleNear(a, gates, 0.13)) continue;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (z > 60 && Math.abs(x) < 34) continue; // temple
-      if (Math.abs(Math.abs(x) - 84) < 12 && Math.abs(z) < 44) continue; // stoas
-      if (Math.hypot(x + 62, z + 78) < 26) continue; // training yard
-      if (placedSpots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 15)) continue;
+      if (z > 30 && Math.abs(x) < 22) continue; // temple
+      if (Math.abs(Math.abs(x) - 46) < 11 && Math.abs(z) < 30) continue; // stoas
+      if (Math.hypot(x + 33, z + 42) < 19) continue; // training yard
+      if (placedSpots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 13)) continue;
       placedSpots.push([x, z]);
       const w = 7 + rnd() * 5, d = 6 + rnd() * 4, ht = 3.4 + rnd() * 2.2;
       const yaw = -a + Math.PI / 2;
@@ -216,11 +216,11 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
   // ---------------- City wall with gates ----------------
   {
     const w = new PropBuilder(scene);
-    const R = 150;
-    const segs = 120;
+    const R = 80;
+    const segs = 72;
     for (let i = 0; i < segs; i++) {
       const a = ((i + 0.5) / segs) * Math.PI * 2;
-      if (angleNear(a, gates, 0.07)) continue;
+      if (angleNear(a, gates, 0.085)) continue;
       const x = Math.cos(a) * R, z = Math.sin(a) * R;
       const len = (2 * Math.PI * R) / segs + 0.2;
       const gy = hm.getHeight(x, z);
@@ -229,7 +229,7 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
       col.box(x, gy + 1.6, z, len, 4.2, 1.4, -a + Math.PI / 2);
     }
     for (const a of gates) {
-      for (const off of [-0.075, 0.075]) {
+      for (const off of [-0.09, 0.09]) {
         const x = Math.cos(a + off) * R, z = Math.sin(a + off) * R;
         const gy = hm.getHeight(x, z);
         w.box(MARBLE, 2.4, 7.5, 2.4, { pos: [x, gy + 3.3, z], rot: [0, -a, 0] });
@@ -244,9 +244,9 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
   // ---------------- Training yard (south-west) ----------------
   const targets: Targetable[] = [];
   {
-    const cx = -62, cz = -78;
+    const cx = -33, cz = -42;
     const f = new PropBuilder(scene);
-    const S = 26;
+    const S = 20;
     for (let i = 0; i <= 12; i++) {
       for (const side of [0, 1, 2, 3]) {
         const t = -S / 2 + (i * S) / 12;
@@ -267,8 +267,8 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
     }
     f.cyl([0.78, 0.68, 0.48], 0.12, S - 2, S - 2, 24, { pos: [cx, Y + 0.0, cz], scale: [1, 1, 1] });
     // weapon rack
-    f.box(WOOD, 3, 0.15, 0.4, { pos: [cx - 8, Y + 1.4, cz - 11] });
-    for (let i = 0; i < 5; i++) f.cyl([0.55, 0.4, 0.25], 2.2, 0.06, 0.06, 6, { pos: [cx - 9.2 + i * 0.6, Y + 1.1, cz - 11], rot: [0.2, 0, 0] });
+    f.box(WOOD, 3, 0.15, 0.4, { pos: [cx - 6, Y + 1.4, cz - 8.5] });
+    for (let i = 0; i < 5; i++) f.cyl([0.55, 0.4, 0.25], 2.2, 0.06, 0.06, 6, { pos: [cx - 7.2 + i * 0.6, Y + 1.1, cz - 8.5], rot: [0.2, 0, 0] });
     meshes.push(f.build('trainingYard', mat));
     for (const [dx, dz] of [[-5, -2], [0, -5], [5, -2], [0, 3]]) {
       const d = new TrainingDummy(scene, new Vector3(cx + dx, Y, cz + dz), Math.atan2(-dx, -(dz - 8)), col);
@@ -283,7 +283,7 @@ export function buildAgora(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
     const p = new PropBuilder(scene);
     PENTARCHY.forEach((god, i) => {
       const a = Math.PI / 2 + (i - 2) * 0.62 + Math.PI; // arc facing the southern gate
-      const r = 30;
+      const r = 17;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       p.box(MARBLE_D, 3.2, 2.4, 3.2, { pos: [x, Y + 1.2, z], rot: [0, -a, 0] });
       p.box(MARBLE, 3.6, 0.4, 3.6, { pos: [x, Y + 2.6, z], rot: [0, -a, 0] });

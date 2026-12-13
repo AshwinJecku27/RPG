@@ -63,20 +63,20 @@ const END: DOption = { text: 'Farewell.' };
 export const NPCS: NpcDef[] = [
   // ------------------------------------------------------------------ opening
   {
-    id: 'nereus_shore', name: 'Old Nereus', title: 'The last priest', x: 64, z: -955, yaw: Math.PI, ghost: true,
+    id: 'nereus_shore', name: 'Old Nereus', title: 'The last priest', x: 32, z: -478, yaw: Math.PI, ghost: true,
     look: L({ skin: [0.75, 0.85, 0.95], hair: [0.95, 0.95, 1], tunic: [0.82, 0.86, 0.92], tunicTrim: [0.6, 0.75, 0.95], hairStyle: 'long', weapon: 'staff', offhand: 'none', glowEyes: [0.6, 0.9, 1] }),
     appear: { forbidsFlag: 'chose_class' },
     talk: [[{ questAt: ['q_wake', 0] }, 'ner_wake0'], [{ questAt: ['q_wake', 1] }, 'ner_wake1'], [null, 'ner_wake2']],
     bark: 'Wake, traveller…',
   },
   {
-    id: 'nereus_shrine', name: 'Old Nereus', title: 'The last priest', x: 118, z: -652, yaw: 0.3, ghost: true,
+    id: 'nereus_shrine', name: 'Old Nereus', title: 'The last priest', x: 59, z: -326, yaw: 0.3, ghost: true,
     look: L({ skin: [0.75, 0.85, 0.95], hair: [0.95, 0.95, 1], tunic: [0.82, 0.86, 0.92], tunicTrim: [0.6, 0.75, 0.95], hairStyle: 'long', weapon: 'staff', offhand: 'none', glowEyes: [0.6, 0.9, 1] }),
     talk: [[{ forbidsFlag: 'chose_class' }, 'ner_shrine0'], [{ questAt: ['q_wake', 3] }, 'ner_shrine1'], [null, 'ner_shrine2']],
   },
   // ------------------------------------------------------------------ Agora
   {
-    id: 'nereus', name: 'Old Nereus', title: 'Keeper of the five flames', x: 8, z: 26, yaw: Math.PI, ghost: true,
+    id: 'nereus', name: 'Old Nereus', title: 'Keeper of the five flames', x: 4, z: 13, yaw: Math.PI, ghost: true,
     look: L({ skin: [0.75, 0.85, 0.95], hair: [0.95, 0.95, 1], tunic: [0.82, 0.86, 0.92], tunicTrim: [0.6, 0.75, 0.95], hairStyle: 'long', weapon: 'staff', offhand: 'none', glowEyes: [0.6, 0.9, 1] }),
     appear: { requiresFlag: 'chose_class' },
     talk: [
@@ -87,93 +87,93 @@ export const NPCS: NpcDef[] = [
     ],
   },
   {
-    id: 'daphne', name: 'Daphne', title: 'Smith of the Agora', x: 70, z: -24, yaw: -Math.PI / 2,
+    id: 'daphne', name: 'Daphne', title: 'Smith of the Agora', x: 35, z: -12, yaw: -Math.PI / 2,
     look: L({ skin: [0.66, 0.44, 0.3], hair: [0.5, 0.18, 0.08], tunic: [0.38, 0.26, 0.18], tunicTrim: [0.7, 0.5, 0.26], hairStyle: 'tied', build: 1.08, weapon: 'greatsword', offhand: 'none', armor: [0.46, 0.32, 0.18] }),
     talk: [[{ questAt: ['q_agora', 2] }, 'daph_intro'], [{ questAt: ['sq_starmetal', 1] }, 'daph_star_done'], [null, 'daph_idle']],
     bark: 'Bronze or iron, I can work it.',
   },
   {
-    id: 'iskander', name: 'Iskander', title: 'Jeweler', x: 70, z: 18, yaw: -Math.PI / 2,
+    id: 'iskander', name: 'Iskander', title: 'Jeweler', x: 35, z: 9, yaw: -Math.PI / 2,
     look: L({ skin: [0.58, 0.4, 0.28], hair: [0.12, 0.1, 0.08], tunic: [0.4, 0.18, 0.42], tunicTrim: [0.95, 0.8, 0.3], hairStyle: 'bald', build: 0.94, weapon: 'none', offhand: 'none' }),
     talk: [[{ questAt: ['sq_iskander', 1] }, 'isk_confront'], [null, 'isk_idle']],
     bark: 'Gems sing, if you know how to listen.',
   },
   {
-    id: 'melia', name: 'Melia', title: 'Merchant', x: 46, z: -46, yaw: -2.4,
+    id: 'melia', name: 'Melia', title: 'Merchant', x: 23, z: -23, yaw: -2.4,
     look: L({ skin: [0.86, 0.66, 0.5], hair: [0.25, 0.14, 0.06], tunic: [0.86, 0.6, 0.22], tunicTrim: [0.5, 0.25, 0.12], hairStyle: 'long', weapon: 'none', offhand: 'none' }),
     talk: [[{ questAt: ['sq_olives', 1] }, 'mel_olives_done'], [null, 'mel_idle']],
     bark: 'Fresh draughts! Honey cakes!',
   },
   {
-    id: 'theron', name: 'Captain Theron', title: 'Master of the Arena of Glory', x: -54, z: -70, yaw: 0.8,
+    id: 'theron', name: 'Captain Theron', title: 'Master of the Arena of Glory', x: -27, z: -35, yaw: 0.8,
     look: L({ skin: [0.62, 0.42, 0.3], hair: [0.3, 0.3, 0.3], tunic: [0.55, 0.12, 0.1], tunicTrim: [0.85, 0.7, 0.4], armor: [0.75, 0.55, 0.28], helmet: 'corinthian', crest: [0.85, 0.75, 0.3], hairStyle: 'short', build: 1.14, weapon: 'spear', offhand: 'shield' }),
     talk: [[null, 'ther_idle']],
     bark: 'Who wants glory?',
   },
   {
-    id: 'eudora', name: 'Eudora', title: 'Cartographer', x: -70, z: 12, yaw: Math.PI / 2,
+    id: 'eudora', name: 'Eudora', title: 'Cartographer', x: -35, z: 6, yaw: Math.PI / 2,
     look: L({ skin: [0.9, 0.72, 0.58], hair: [0.7, 0.5, 0.25], tunic: [0.26, 0.4, 0.36], tunicTrim: [0.85, 0.8, 0.6], hairStyle: 'tied', weapon: 'none', offhand: 'tome' }),
     talk: [[{ questAt: ['sq_survey', 1] }, 'eud_survey_done'], [null, 'eud_idle']],
     bark: 'Every coastline tells a story.',
   },
   {
-    id: 'kleon', name: 'Kleon', title: 'Banker', x: -70, z: -22, yaw: Math.PI / 2,
+    id: 'kleon', name: 'Kleon', title: 'Banker', x: -35, z: -11, yaw: Math.PI / 2,
     look: L({ skin: [0.74, 0.54, 0.4], hair: [0.6, 0.6, 0.6], tunic: [0.2, 0.22, 0.36], tunicTrim: [0.9, 0.78, 0.4], hairStyle: 'short', build: 1.1, weapon: 'none', offhand: 'none' }),
     talk: [[null, 'kle_idle']],
   },
   {
-    id: 'pyrrha', name: 'Pyrrha', title: 'Beastkeeper', x: -40, z: 46, yaw: 2.2,
+    id: 'pyrrha', name: 'Pyrrha', title: 'Beastkeeper', x: -20, z: 23, yaw: 2.2,
     look: L({ skin: [0.8, 0.58, 0.42], hair: [0.65, 0.3, 0.1], tunic: [0.4, 0.5, 0.24], tunicTrim: [0.75, 0.6, 0.3], hairStyle: 'long', weapon: 'none', offhand: 'none', helmet: 'hood' }),
     talk: [[{ questAt: ['sq_first_pet', 1] }, 'pyr_pet_done'], [null, 'pyr_idle']],
     bark: 'Easy now…',
   },
   {
-    id: 'hesper', name: 'Hesper', title: 'Herbalist', x: 30, z: -58, yaw: -2.8,
+    id: 'hesper', name: 'Hesper', title: 'Herbalist', x: 15, z: -29, yaw: -2.8,
     look: L({ skin: [0.7, 0.5, 0.36], hair: [0.3, 0.35, 0.2], tunic: [0.34, 0.46, 0.3], tunicTrim: [0.7, 0.75, 0.45], hairStyle: 'long', weapon: 'staff', offhand: 'none' }),
     talk: [[null, 'hes_idle']],
   },
   // temple priests (class / path trainers)
   ...(([
-    ['areon', 'Priest of Areon', -16, [0.86, 0.36, 0.18]],
-    ['lyssa', 'Priestess of Lyssa', -8, [0.62, 0.78, 1.0]],
+    ['areon', 'Priest of Areon', -14, [0.86, 0.36, 0.18]],
+    ['lyssa', 'Priestess of Lyssa', -7, [0.62, 0.78, 1.0]],
     ['theonis', 'Priest of Theonis', 0, [0.66, 0.4, 1.0]],
-    ['kharon', 'Priest of Kharon-Vel', 8, [0.2, 0.9, 0.82]],
-    ['astraia', 'Priestess of Astraia', 16, [1.0, 0.82, 0.36]],
+    ['kharon', 'Priest of Kharon-Vel', 7, [0.2, 0.9, 0.82]],
+    ['astraia', 'Priestess of Astraia', 14, [1.0, 0.82, 0.36]],
   ] as const).map(([god, title, x, c]): NpcDef => ({
-    id: `priest_${god}`, name: title.split(' of ')[0] === 'Priestess' ? 'Priestess' : 'Priest', title, x, z: 82, yaw: Math.PI,
+    id: `priest_${god}`, name: title.split(' of ')[0] === 'Priestess' ? 'Priestess' : 'Priest', title, x, z: 29, yaw: Math.PI,
     look: L({ skin: [0.72, 0.52, 0.38], hair: [0.85, 0.85, 0.85], tunic: [0.92, 0.9, 0.84], tunicTrim: [c[0], c[1], c[2]], hairStyle: title.startsWith('Priestess') ? 'long' : 'bald', weapon: 'staff', offhand: 'none' }),
     talk: [[null, 'priest']],
   }))),
   // ------------------------------------------------------------------ out in the world (hidden NPCs)
   {
-    id: 'phaedra', name: 'Phaedra', title: 'Hermit of the olives', x: 596, z: -232, yaw: 0.6,
+    id: 'phaedra', name: 'Phaedra', title: 'Hermit of the olives', x: 298, z: -116, yaw: 0.6,
     look: L({ skin: [0.76, 0.56, 0.4], hair: [0.88, 0.88, 0.84], tunic: [0.5, 0.42, 0.28], tunicTrim: [0.4, 0.55, 0.25], hairStyle: 'long', weapon: 'staff', offhand: 'none', helmet: 'hood' }),
     talk: [[null, 'phae_idle']],
   },
   {
-    id: 'charon', name: 'The Ferryman', title: 'Who waits at the black water', x: -470, z: 410, yaw: 2.0, ghost: true,
+    id: 'charon', name: 'The Ferryman', title: 'Who waits at the black water', x: -235, z: 205, yaw: 2.0, ghost: true,
     look: L({ skin: [0.5, 0.5, 0.55], hair: [0.1, 0.1, 0.12], tunic: [0.12, 0.12, 0.16], tunicTrim: [0.35, 0.3, 0.45], hairStyle: 'bald', helmet: 'hood', weapon: 'oar', offhand: 'none', glowEyes: [0.6, 0.5, 1] }),
     talk: [[{ forbidsFlag: 'paid_ferryman' }, 'char_0'], [null, 'char_1']],
   },
   {
-    id: 'siren_echo', name: 'The Siren’s Echo', title: 'What remains', x: -690, z: -690, yaw: 0, ghost: true,
+    id: 'siren_echo', name: 'The Siren’s Echo', title: 'What remains', x: -345, z: -345, yaw: 0, ghost: true,
     look: L({ skin: [0.6, 0.85, 0.9], hair: [0.25, 0.65, 0.7], tunic: [0.4, 0.75, 0.8], tunicTrim: [0.9, 0.95, 1], hairStyle: 'long', weapon: 'none', offhand: 'none', glowEyes: [0.6, 1, 1] }),
     appear: { requiresFlag: 'boss_siren', forbidsFlag: 'siren_decided' },
     talk: [[null, 'siren_0']],
   },
   {
-    id: 'captive', name: 'Ariadne', title: 'Captive of the maze', x: -742, z: -48, yaw: 1.5,
+    id: 'captive', name: 'Ariadne', title: 'Captive of the maze', x: -371, z: -24, yaw: 1.5,
     look: L({ skin: [0.84, 0.64, 0.5], hair: [0.75, 0.5, 0.2], tunic: [0.85, 0.82, 0.76], tunicTrim: [0.85, 0.3, 0.2], hairStyle: 'long', weapon: 'none', offhand: 'none' }),
     appear: { requiresFlag: 'boss_minotaur', forbidsFlag: 'freed_captives' },
     talk: [[null, 'ari_0']],
   },
   {
-    id: 'aelia', name: 'Aelia', title: 'Feather-seeker', x: 60, z: 610, yaw: -0.6,
+    id: 'aelia', name: 'Aelia', title: 'Feather-seeker', x: 30, z: 305, yaw: -0.6,
     look: L({ skin: [0.82, 0.66, 0.54], hair: [0.95, 0.95, 0.9], tunic: [0.5, 0.56, 0.75], tunicTrim: [0.95, 0.9, 0.6], hairStyle: 'tied', weapon: 'bow', offhand: 'quiver' }),
     talk: [[{ questAt: ['sq_pegasus', 1] }, 'ael_feathers'], [{ questAt: ['sq_pegasus', 2] }, 'ael_aeth'], [null, 'ael_0']],
   },
   {
-    id: 'lykos_wanted', name: 'Wanted poster', title: 'Lykos the bandit', x: 22, z: -168, yaw: Math.PI,
+    id: 'lykos_wanted', name: 'Wanted poster', title: 'Lykos the bandit', x: 11, z: -84, yaw: Math.PI,
     look: L({ skin: [0.6, 0.5, 0.4], tunic: [0.6, 0.5, 0.35], tunicTrim: [0.6, 0.5, 0.35], hairStyle: 'bald', weapon: 'none', offhand: 'none', material: 'driftwood', build: 0.6, height: 0.6 }),
     talk: [[null, 'poster']],
   },

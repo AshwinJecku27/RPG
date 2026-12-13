@@ -21,7 +21,7 @@ export interface GraphicsPreset {
 export const GRAPHICS_PRESETS: Record<GraphicsLevel, GraphicsPreset> = {
   low: {
     label: 'Low', renderScale: 0.8, shadows: false, shadowMapSize: 1024, cascades: 2, shadowDistance: 80,
-    bloom: false, ssao: false, msaa: 1, fxaa: true, vegetationDensity: 0.45, grassDistance: 60, particles: 0.4,
+    bloom: false, ssao: false, msaa: 1, fxaa: true, vegetationDensity: 0.6, grassDistance: 60, particles: 0.4,
   },
   medium: {
     label: 'Medium', renderScale: 1, shadows: true, shadowMapSize: 1024, cascades: 3, shadowDistance: 160,

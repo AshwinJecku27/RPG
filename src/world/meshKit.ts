@@ -137,7 +137,7 @@ export function vertexColorMaterial(scene: Scene): StandardMaterial {
   m.diffuseColor = Color3.White();
   m.specularColor = new Color3(0.04, 0.04, 0.04);
   m.specularPower = 16;
-  toonify(m);
+  toonify(m, 1, 1, true);
   sharedMat = m;
   return m;
 }

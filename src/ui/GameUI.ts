@@ -1,3 +1,4 @@
+import { WORLD } from '../data/world';
 import { h } from './dom';
 import { icon } from './icons';
 import type { Game } from '../core/Game';
@@ -533,7 +534,7 @@ export class GameUI {
     const size = Math.min(600, innerHeight * 0.7);
     const c = h('canvas', { class: 'bigmap', width: 640, height: 640, style: `width:${size}px;height:${size}px` }) as HTMLCanvasElement;
     const ctx = c.getContext('2d')!;
-    const W = 2800;
+    const W = WORLD.terrainSize;
     const toMap = (x: number, z: number): [number, number] => [((x + W / 2) / W) * 640, (1 - (z + W / 2) / W) * 640];
     ctx.drawImage(this.mapImg, 0, 0, 640, 640);
     // fog

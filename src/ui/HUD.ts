@@ -411,7 +411,7 @@ export class HUD {
     c.fillStyle = '#1d4f6c';
     c.fillRect(0, 0, W, H);
     if (this.mapImg && this.hm) {
-      const metersAcross = 420;
+      const metersAcross = 260;
       const img = this.mapImg;
       const pxPerMeter = img.width / this.hm.size;
       const u = (s.playerPos.x + this.hm.half) * pxPerMeter;

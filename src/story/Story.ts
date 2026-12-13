@@ -12,7 +12,7 @@ import { NODE_SPAWNS, STATIONS, VAULT } from '../data/gathering';
 import { NODES, GEM_NODE_TIER, type NodeDef } from '../data/loot';
 import { BOSSES } from '../data/bosses';
 import { CLASSES } from '../data/classes';
-import { SHRINE_OF_FIVE_FLAMES } from '../data/world';
+import { SHRINE_OF_FIVE_FLAMES, WORLD } from '../data/world';
 import { zoneById, zoneLevel, SURFACE_ZONES } from '../data/zones';
 import type { ClassId } from '../data/types';
 import { PropBuilder, vertexColorMaterial } from '../world/meshKit';
@@ -38,7 +38,7 @@ function mulberry(seed: number): () => number {
 }
 
 const FOG_N = 64;
-const FOG_SIZE = 2800;
+const FOG_SIZE = WORLD.terrainSize;
 
 interface NpcRuntime { def: NpcDef; model: CharacterModel | null; anim: CharacterAnimator | null; pos: Vector3; t: number; visible: boolean }
 interface NodeRuntime { idx: number; def: NodeDef; pos: Vector3; inst: InstancedMesh; hits: number; until: number; zone: string }
@@ -665,8 +665,8 @@ export class Story {
           if (hm.zoneAt(x, z).id !== zs.zone) continue;
           const y = hm.getHeight(x, z);
           if (y < 1.5 || hm.getSlope(x, z) > 0.45) continue;
-          if (zs.zone === 'agora' && (Math.hypot(x, z) < 50 || Math.hypot(x, z) > 140)) continue;
-          if (zs.zone !== 'agora' && Math.hypot(x, z) < 170) continue;
+          if (zs.zone === 'agora' && (Math.hypot(x, z) < 28 || Math.hypot(x, z) > 76)) continue;
+          if (zs.zone !== 'agora' && Math.hypot(x, z) < 92) continue;
           if (avoid.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar)) continue;
           const inst = tpl(nodeId).createInstance(`n${idx}`);
           inst.position.set(x, y - 0.05, z);
@@ -910,7 +910,7 @@ export class Story {
     this.checkT -= dt;
     if (this.checkT <= 0) { this.checkT = 0.5; this.check(); this.updateCompass(0.5); }
     this.fogT -= dt;
-    if (this.fogT <= 0) { this.fogT = 1; if (p.y > -60) this.reveal(p.x, p.z, 110); }
+    if (this.fogT <= 0) { this.fogT = 1; if (p.y > -60) this.reveal(p.x, p.z, 60); }
     // node respawns
     const now = g.combat.time;
     for (const n of this.nodes) if (n.until > 0 && now >= n.until) { n.until = 0; n.inst.setEnabled(true); }
@@ -951,7 +951,7 @@ export class Story {
     for (const d of QUESTS) {
       if (!this.active(d.id) || !d.area) continue;
       const dist = Math.hypot(p.x - d.area[0], p.z - d.area[1]);
-      const inArea = dist < 400;
+      const inArea = dist < 200;
       const t = (this.stuckT.get(d.id) ?? 0) + (inArea ? dt : 0);
       this.stuckT.set(d.id, t);
       if (t > 300 && d.kind === 'main') { this.compass = { x: d.area[0], z: d.area[1] }; break; }

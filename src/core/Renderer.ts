@@ -34,18 +34,19 @@ export class Renderer {
     const ip = this.pipeline.imageProcessing;
     this.pipeline.imageProcessingEnabled = true;
     ip.toneMappingEnabled = true;
-    ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+    // Khronos neutral keeps hues saturated (ACES washes a cartoon palette out to pastel)
+    ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;
     ip.exposure = 1.05;
     ip.contrast = 1.12;
     ip.vignetteEnabled = true;
-    ip.vignetteWeight = 1.6;
+    ip.vignetteWeight = 0.7;
     ip.vignetteStretch = 0.4;
-    ip.vignetteColor = new Color4(0.12, 0.06, 0.02, 0);
+    ip.vignetteColor = new Color4(0.1, 0.08, 0.2, 0);
     ip.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
     ip.colorCurvesEnabled = true;
     ip.colorCurves = new ColorCurves();
-    this.pipeline.bloomThreshold = 0.82;
-    this.pipeline.bloomWeight = 0.32;
+    this.pipeline.bloomThreshold = 0.9;
+    this.pipeline.bloomWeight = 0.22;
     this.pipeline.bloomKernel = 48;
     this.pipeline.bloomScale = 0.5;
   }
@@ -86,7 +87,7 @@ export class Renderer {
       csm.cascadeBlendPercentage = 0.08;
       csm.bias = 0.004;
       csm.normalBias = 0.02;
-      csm.darkness = 0.18;
+      csm.darkness = 0.32;
       csm.transparencyShadow = false;
       for (const m of this.casters) csm.addShadowCaster(m, false);
       this.csm = csm;
@@ -116,7 +117,7 @@ export class Renderer {
     ip.exposure = exposure;
     ip.contrast = contrast;
     const cc = ip.colorCurves!;
-    cc.globalSaturation = saturation + 18;
+    cc.globalSaturation = saturation + 24;
     // map an RGB multiplier onto curve hue/density for a gentle tint
     const r = tint.r, g = tint.g, b = tint.b;
     const max = Math.max(r, g, b), min = Math.min(r, g, b);

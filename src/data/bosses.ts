@@ -63,7 +63,7 @@ const B: BossDef[] = [
   {
     id: 'grove_mother', name: 'The Grove Mother', title: 'Corrupted Dryad of the Elder Olive', zone: 'olive_groves', order: 1,
     level: 15, hp: 5200, dmg: 18, speed: 3.6, radius: 1.4, posture: 700, aggro: 30, loot: 'boss_grove', gold: [150, 250],
-    arena: [620, -176], arenaRadius: 34, respawnMin: 30, enrageSec: 360, flag: 'boss_grove', flame: 'flame_areon', scroll: 's_root_snare',
+    arena: [310, -88], arenaRadius: 34, respawnMin: 30, enrageSec: 360, flag: 'boss_grove', flame: 'flame_areon', scroll: 's_root_snare',
     intro: 'The oldest tree on Ithera remembers you. It does not forgive.',
     model: { kind: 'humanoid', look: L({ skin: [0.42, 0.5, 0.28], hair: [0.35, 0.62, 0.22], tunic: [0.3, 0.42, 0.18], tunicTrim: [0.62, 0.78, 0.3], hairStyle: 'long', weapon: 'staff', glowEyes: [0.75, 1, 0.35], build: 1.05 }), scale: 2.6 },
     phases: [
@@ -74,7 +74,7 @@ const B: BossDef[] = [
   {
     id: 'thanatos_herald', name: "Thanatos's Herald", title: 'General of the Restless Dead', zone: 'necropolis', order: 2,
     level: 25, hp: 9000, dmg: 26, speed: 4.0, radius: 1.1, posture: 900, aggro: 30, loot: 'boss_herald', gold: [250, 400],
-    arena: [-528, 452], arenaRadius: 32, respawnMin: 35, enrageSec: 360, flag: 'boss_herald', flame: 'flame_lyssa', scroll: 's_grave_call',
+    arena: [-264, 226], arenaRadius: 32, respawnMin: 35, enrageSec: 360, flag: 'boss_herald', flame: 'flame_lyssa', scroll: 's_grave_call',
     intro: 'He served Death faithfully. Now he serves something deeper.',
     model: { kind: 'humanoid', look: L({ skin: [0.82, 0.8, 0.72], tunic: [0.16, 0.14, 0.2], tunicTrim: [0.55, 0.35, 0.8], armor: [0.3, 0.27, 0.32], helmet: 'corinthian', crest: [0.45, 0.2, 0.7], weapon: 'greatsword', glowEyes: [0.7, 0.45, 1], hairStyle: 'bald', build: 1.2 }), scale: 2.2 },
     phases: [
@@ -85,7 +85,7 @@ const B: BossDef[] = [
   {
     id: 'drowned_siren', name: 'The Drowned Siren', title: 'Voice of the Sunken Temple', zone: 'sunken_temple', order: 3,
     level: 35, hp: 14000, dmg: 34, speed: 4.4, radius: 1.0, posture: 1000, aggro: 32, loot: 'boss_siren', gold: [400, 600], flying: true,
-    arena: [-700, -700], arenaRadius: 32, respawnMin: 40, enrageSec: 420, flag: 'boss_siren', flame: 'flame_theonis', scroll: 's_magma_fist',
+    arena: [-350, -350], arenaRadius: 32, respawnMin: 40, enrageSec: 420, flag: 'boss_siren', flame: 'flame_theonis', scroll: 's_magma_fist',
     intro: 'Her song drowned a city. Cover your ears; it will not help.',
     model: { kind: 'humanoid', look: L({ skin: [0.55, 0.78, 0.78], hair: [0.18, 0.55, 0.6], tunic: [0.12, 0.38, 0.45], tunicTrim: [0.95, 0.85, 0.5], hairStyle: 'long', weapon: 'orb', glowEyes: [0.5, 1, 1], build: 0.95 }), scale: 2.4 },
     phases: [
@@ -97,7 +97,7 @@ const B: BossDef[] = [
   {
     id: 'pyrrhos', name: 'Pyrrhos, the Ember Colossus', title: 'Heart of the Caldera', zone: 'ember_caldera', order: 4,
     level: 50, hp: 26000, dmg: 46, speed: 2.8, radius: 2.4, posture: 1600, aggro: 36, loot: 'boss_pyrrhos', gold: [600, 900], immune: ['bleed', 'poison', 'burn'],
-    arena: [640, 560], arenaRadius: 46, respawnMin: 45, enrageSec: 480, flag: 'boss_pyrrhos', flame: 'flame_kharon', scroll: 's_bull_rush',
+    arena: [320, 280], arenaRadius: 46, respawnMin: 45, enrageSec: 480, flag: 'boss_pyrrhos', flame: 'flame_kharon', scroll: 's_bull_rush',
     intro: 'A mountain that learned to hate. Its back still cracks where the gods struck it.',
     model: { kind: 'beast', beast: 'golem', color: [0.18, 0.12, 0.1], accent: [1, 0.45, 0.1], scale: 4.2, glow: [1, 0.55, 0.15] },
     phases: [
@@ -108,7 +108,7 @@ const B: BossDef[] = [
   {
     id: 'minotaur_king', name: 'The Minotaur King', title: 'Lord of the Labyrinth', zone: 'labyrinth', order: 5,
     level: 60, hp: 34000, dmg: 56, speed: 4.6, radius: 1.6, posture: 1800, aggro: 34, loot: 'boss_minotaur', gold: [800, 1200],
-    arena: [-760, -60], arenaRadius: 22, respawnMin: 45, enrageSec: 480, flag: 'boss_minotaur', flame: 'flame_astraia', scroll: 's_tempest',
+    arena: [-380, -30], arenaRadius: 22, respawnMin: 45, enrageSec: 480, flag: 'boss_minotaur', flame: 'flame_astraia', scroll: 's_tempest',
     intro: 'He was sealed in the maze for so long the maze became his body.',
     model: { kind: 'beast', beast: 'bull', color: [0.36, 0.22, 0.16], accent: [0.95, 0.85, 0.55], scale: 2.6 },
     phases: [
@@ -120,7 +120,7 @@ const B: BossDef[] = [
   {
     id: 'aetheros', name: 'Aetheros, the Storm Harpy Queen', title: 'Sovereign of Stormspire', zone: 'stormspire', order: 6,
     level: 75, hp: 46000, dmg: 68, speed: 6, radius: 1.3, posture: 2000, aggro: 40, loot: 'boss_aetheros', gold: [1000, 1500], flying: true,
-    arena: [0, 840], arenaRadius: 30, respawnMin: 50, enrageSec: 540, flag: 'boss_aetheros', flame: 'flame_final', scroll: 's_titan_grip',
+    arena: [0, 420], arenaRadius: 30, respawnMin: 50, enrageSec: 540, flag: 'boss_aetheros', flame: 'flame_final', scroll: 's_titan_grip',
     intro: 'She owns the sky above the island, and the lightning inside it.',
     model: { kind: 'humanoid', look: L({ skin: [0.72, 0.68, 0.82], hair: [0.82, 0.88, 1], tunic: [0.25, 0.32, 0.6], tunicTrim: [0.85, 0.9, 1], armor: [0.55, 0.6, 0.8], hairStyle: 'long', weapon: 'spear', glowEyes: [0.7, 0.9, 1] }), scale: 2.4 },
     phases: [

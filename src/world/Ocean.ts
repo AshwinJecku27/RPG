@@ -99,8 +99,8 @@ void main() {
 export class Ocean {
   readonly mesh: Mesh;
   readonly material: ShaderMaterial;
-  shallow = new Color3(0.2, 0.72, 0.72);
-  deep = new Color3(0.04, 0.24, 0.42);
+  shallow = new Color3(0.16, 0.86, 0.82);
+  deep = new Color3(0.02, 0.3, 0.62);
 
   constructor(scene: Scene, hm: Heightmap) {
     this.mesh = MeshBuilder.CreateGround('ocean', { width: 9000, height: 9000, subdivisions: 180 }, scene);

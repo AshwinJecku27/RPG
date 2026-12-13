@@ -6,7 +6,7 @@ import type { RGB } from '../data/zones';
 import { COLLISION } from '../core/collision';
 import { toonify } from '../core/ToonPlugin';
 
-/** Builds the island terrain mesh (vertex-coloured, smooth shaded) and its static collider. */
+/** Builds the island terrain mesh (vertex-coloured, faceted toon shading) and its static collider. */
 export function buildTerrain(scene: Scene, hm: Heightmap): Mesh {
   const r = hm.res + 1;
   const positions = new Float32Array(r * r * 3);
@@ -51,7 +51,8 @@ export function buildTerrain(scene: Scene, hm: Heightmap): Mesh {
   const mat = new StandardMaterial('terrainMat', scene);
   mat.diffuseColor = Color3.White();
   mat.specularColor = new Color3(0.02, 0.02, 0.02);
-  toonify(mat, 0.2, 0.55);
+  // faceted low-poly ground with crisp light bands
+  toonify(mat, 0.15, 0.85, true);
   mesh.material = mat;
   mesh.receiveShadows = true;
   mesh.isPickable = false;
@@ -65,7 +66,7 @@ export function buildTerrain(scene: Scene, hm: Heightmap): Mesh {
   const floor = MeshBuilder.CreateGround('seafloor', { width: 12000, height: 12000, subdivisions: 1 }, scene);
   floor.position.y = -36;
   const fm = new StandardMaterial('seafloorMat', scene);
-  fm.diffuseColor = new Color3(0.3, 0.38, 0.38);
+  fm.diffuseColor = new Color3(0.12, 0.42, 0.5);
   fm.specularColor = Color3.Black();
   floor.material = fm;
   floor.isPickable = false;

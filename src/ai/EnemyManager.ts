@@ -98,8 +98,8 @@ export class EnemyManager {
             if (h < (zs.zone === 'sunken_temple' ? -0.3 : 1.2)) continue;
             if (this.hm.getSlope(x, z) > 0.5) continue;
             if (this.hm.roadInfluence(x, z).dist < 9) continue;
-            if (Math.hypot(x, z) < 240) continue;
-            if (bossSpots.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 48)) continue;
+            if (Math.hypot(x, z) < 115) continue;
+            if (bossSpots.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 42)) continue;
             if (SHRINES.some((s) => Math.hypot(x - s.x, z - s.z) < s.safeRadius + 12)) continue;
             pos = new Vector3(x, h, z);
           }

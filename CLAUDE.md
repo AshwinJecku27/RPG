@@ -4,7 +4,7 @@ A 3D browser multiplayer action-RPG for a private group of ~5–6 friends. The f
 the original build prompt; this file is the short version every contributor (human or AI) follows.
 
 ## Design pillars (override everything else)
-1. **Built for ~5 players.** Compact, dense island (Agora → any zone entrance ≈ 2–3 min run, across ≈ 6–8 min).
+1. **Built for ~5 players.** Small, dense island (owner request: Agora → any zone ≈ 30–60 s run, across < 3 min).
    Agora is the hub; every route passes near it. Finding friends must be effortless.
 2. **Progress together.** Level catch-up XP, party scaling / level sync, shareable story steps.
 3. **Finishable story (15–25 h, 7 bosses), then the real game:** builds, Mythic farming, secrets, PvP. Lv 100 in ~30–40 h.
@@ -59,7 +59,10 @@ public/assets/  models, animations, audio, textures (drop-in folders for Quatern
   stylized stand-ins (characters, trees, buildings, audio). `CharacterModel` exposes `root`/`joints`/`meshes` so a
   rigged GLB can replace it later. See `public/assets/README.md` for the packs and file names to drop in.
 - **Audio** is synthesized with WebAudio (surf, wind, lyre-and-drone score, combat/UI sounds) until CC0 packs are added.
-- **Island scale:** coastline radius ≈ 1120 m (≈ 2.3 km across, ~6 min at run speed). Agora → shore ≈ 850 m.
+- **Island scale (v2, owner asked for a much smaller island):** coastline radius ≈ 560 m (≈ 1.1 km across, < 3 min at
+  run speed), terrain square 1440 m. All world coordinates were halved; object sizes, arenas and the Vault (y = −160)
+  were not. Saves carry `data.world` (`WORLD_VERSION` in `progression/save.ts`): older positions are scaled ×0.5 and
+  snapped to the ground, and the fog of war is reset. Bump it whenever the layout changes again.
 - **Day length:** 40 real minutes (`data/timeOfDay.ts`).
 - **Base path:** `/RPG/` (exact repo name) rather than `/rpg/`.
 - **Netcode transports:** `?net=local` runs multiplayer between browser tabs over BroadcastChannel (used for automated
@@ -80,7 +83,11 @@ public/assets/  models, animations, audio, textures (drop-in folders for Quatern
 - **Gathering nodes** are placed from a per-zone seed; depletion is shared with the `node` message.
 - **Party membership** travels in the presence `party` field plus full player snapshots. Duels use `Player.deathGuard`
   (no death, no penalty); open PvP is opt-in (toggle off only in a safe zone, after 60 s).
-- **Fog of war:** 64×64 bit grid over 2800 m, stored as a hex string in `save.data.fog`.
+- **Fog of war:** 64×64 bit grid over `WORLD.terrainSize`, stored as a hex string in `save.data.fog`.
+- **Art direction (owner: "cartoony, think Deepwoken on Roblox"):** faceted low-poly terrain and props (`toonify(mat,
+  rim, strength, flat=true)` uses face normals), crisp two-band toon light with cool blue shadows, saturated palettes,
+  chunky blob trees, Khronos-neutral tone mapping (ACES washed colours to pastel), light vignette, hard-edged two-tone
+  clouds. Characters stay smooth-shaded with outlines and big heads.
 - **The Vault** is built at y = −160 under the temple, entered from a door in the temple.
 - **Keys added:** I inventory, C character, K skills, L loadout, M map, J quests, B bosses, P social, N companions,
   F pet ability, G mount, 5/6 hotbar. Dev URL params for tests: `?cls=myrmidon&lv=20&path=warlord`.

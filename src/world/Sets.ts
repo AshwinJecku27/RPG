@@ -46,7 +46,7 @@ export function buildShore(scene: Scene, hm: Heightmap, mat: StandardMaterial): 
   const meshes: Mesh[] = [];
   const flames: ParticleSystem[] = [];
   const rnd = mulberry32(21);
-  const [wx, wz] = findShore(hm, 30, -900, 0, -1, 0.4);
+  const [wx, wz] = findShore(hm, WORLD.cove.center[0] - 15, WORLD.cove.center[1] + 30, 0, -1, 0.4);
   const wreckX = wx - 6, wreckZ = wz + 6;
   const wy = hm.getHeight(wreckX, wreckZ);
 
@@ -216,7 +216,7 @@ export function buildLandmarks(scene: Scene, hm: Heightmap, mat: StandardMateria
     n.prism([0.5, 0.55, 0.55], 16.5, 2.4, 12.5, { pos: [mx, my + 7.2, mz], rot: [0, Math.PI / 2, 0] });
     col.box(mx, my + 3.5, mz + 1.5, 14, 7, 7);
     for (let i = 0; i < 70; i++) {
-      const gx = x + (rnd() - 0.5) * 220, gz = z + (rnd() - 0.5) * 220;
+      const gx = x + (rnd() - 0.5) * 130, gz = z + (rnd() - 0.5) * 130;
       const gy = hm.getHeight(gx, gz);
       if (hm.getSlope(gx, gz) > 0.3 || gy < 2) continue;
       n.box([0.55, 0.58, 0.58], 0.9, 1.3 + rnd() * 0.6, 0.25, { pos: [gx, gy + 0.5, gz], rot: [(rnd() - 0.5) * 0.3, rnd() * 3, (rnd() - 0.5) * 0.3], colorVar: 0.12 });
@@ -313,7 +313,7 @@ export function buildLandmarks(scene: Scene, hm: Heightmap, mat: StandardMateria
     const s = WORLD.stormspire;
     let best = [s.center[0], s.center[1], -Infinity];
     for (let i = 0; i < 400; i++) {
-      const x = s.center[0] + (rnd() - 0.5) * 300, z = s.center[1] + (rnd() - 0.5) * 300;
+      const x = s.center[0] + (rnd() - 0.5) * 150, z = s.center[1] + (rnd() - 0.5) * 150;
       const h = hm.getHeight(x, z);
       if (h > best[2]) best = [x, z, h];
     }

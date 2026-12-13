@@ -71,11 +71,12 @@ void main() {
   if (y > 0.0) {
     vec2 uv = dir.xz / (y + 0.12) * 1.2;
     float n = fbm(uv * 0.9 + vec2(time * 0.006, time * 0.002));
-    float c = smoothstep(1.0 - cloudCover, 1.0 - cloudCover + 0.32, n);
+    // cartoon clouds: puffy, hard-edged, two-tone (bright top, cool flat underside)
+    float c = smoothstep(1.0 - cloudCover + 0.1, 1.0 - cloudCover + 0.14, n);
     float lit = fbm(uv * 0.9 + vec2(time * 0.006, time * 0.002) + normalize(sunDir.xz + 0.0001) * 0.08);
-    vec3 cloudLit = mix(sunColor * 1.05 + vec3(0.15), horizon * 1.1, 0.35);
-    vec3 cloudShade = mix(horizon, zenith, 0.4) * 0.75;
-    vec3 cc = mix(cloudLit, cloudShade, clamp((n - lit) * 6.0 + 0.4, 0.0, 1.0));
+    vec3 cloudLit = mix(vec3(1.0, 0.99, 0.96), sunColor, 0.25) * 1.08;
+    vec3 cloudShade = mix(vec3(0.72, 0.78, 0.95), zenith, 0.25);
+    vec3 cc = mix(cloudLit, cloudShade, step(0.04, n - lit));
     cc = mix(cc, vec3(0.12, 0.14, 0.22), night * 0.85);
     col = mix(col, cc, c * smoothstep(0.0, 0.18, y) * 0.92);
   }
@@ -87,7 +88,7 @@ void main() {
 export class Sky {
   readonly mesh: Mesh;
   readonly material: ShaderMaterial;
-  cloudCover = 0.42;
+  cloudCover = 0.48;
 
   constructor(scene: Scene) {
     this.mesh = MeshBuilder.CreateSphere('sky', { diameter: 4000, segments: 24, sideOrientation: Mesh.BACKSIDE }, scene);
