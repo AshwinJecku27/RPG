@@ -6,6 +6,8 @@ import { CLASSES } from '../data/classes';
 import type { ClassId } from '../data/types';
 import { NET } from '../data/net';
 import { angleDelta } from '../core/ThirdPersonCamera';
+import { StatusSet, type Actor, type HitInfo, type HitResult, type Team } from '../combat/Actor';
+import type { Aid } from '../combat/CombatWorld';
 
 /** Player snapshot as sent over the wire (short keys keep messages small). */
 export interface PlayerSnap {
@@ -24,7 +26,22 @@ export interface PlayerSnap {
 interface Buffered { ts: number; x: number; y: number; z: number; yw: number; s: PlayerSnap }
 
 /** Another player: interpolated ~100 ms behind their snapshots, animated with the same procedural animator. */
-export class RemotePlayer {
+export class RemotePlayer implements Actor {
+  /** routes hits/aid on another player to the client that owns it (set by the game) */
+  static route: ((r: RemotePlayer, hit: HitInfo) => HitResult) | null = null;
+  static routeAid: ((r: RemotePlayer, a: Aid) => void) | null = null;
+  readonly kind = 'remote' as const;
+  team: Team = 'players';
+  posture = 0;
+  maxPosture = 100;
+  armor = 0;
+  readonly statuses = new StatusSet();
+  readonly local = false;
+  targetable = true;
+  receive(hit: HitInfo): HitResult { this.model.flash(); return RemotePlayer.route?.(this, hit) ?? { kind: 'hit', dealt: hit.amount, killed: false }; }
+  aid(a: Aid): void { RemotePlayer.routeAid?.(this, a); }
+  push(): void { /* their client moves them */ }
+  actionNow: string = 'none';
   model: CharacterModel;
   anim: CharacterAnimator;
   readonly position = new Vector3();
@@ -40,6 +57,7 @@ export class RemotePlayer {
   party: string | null = null;
   zone = '';
   title = '';
+  weaponModel: string = 'none';
   alive = true;
   lastSeen = performance.now();
   private buf: Buffered[] = [];
@@ -52,7 +70,7 @@ export class RemotePlayer {
     this.anim = new CharacterAnimator(this.model);
   }
 
-  push(s: PlayerSnap): void {
+  pushSnap(s: PlayerSnap): void {
     const now = performance.now() / 1000;
     this.offset = Math.min(this.offset + 0.0005, now - s.ts);
     this.buf.push({ ts: s.ts, x: s.x, y: s.y, z: s.z, yw: s.yw, s });
@@ -61,6 +79,7 @@ export class RemotePlayer {
     this.lastSeen = performance.now();
     this.hp = s.hp; this.maxHp = s.mhp;
     this.alive = s.hp > 0;
+    this.actionNow = s.a;
     if (s.nm !== undefined) {
       this.name = s.nm;
       this.level = s.lv ?? this.level;
@@ -68,6 +87,7 @@ export class RemotePlayer {
       this.party = s.pt ?? null;
       this.zone = s.zn ?? '';
       this.title = s.ttl ?? '';
+      this.weaponModel = s.wm ?? 'none';
       this.setLook(s.cls ?? null, s.wm ?? 'none', s.om ?? 'none', s.tn ?? null);
     }
   }

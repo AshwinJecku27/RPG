@@ -165,4 +165,33 @@ export class Audio {
     o.connect(g).connect(this.sfx);
     o.start(t0); o.stop(t0 + 0.1);
   }
+
+  private tone(type: OscillatorType, f0: number, f1: number, dur: number, gain: number, delay = 0): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t0 = ctx.currentTime + delay;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(this.sfx);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  crit(): void { this.hit(); this.tone('square', 1400, 700, 0.12, 0.08); }
+  block(): void { this.tone('triangle', 520, 300, 0.12, 0.25); this.noiseBurst(0.08, 2600, 2, 0.35); }
+  parry(): void { this.tone('triangle', 1900, 1500, 0.35, 0.22); this.tone('sine', 2850, 2600, 0.4, 0.12, 0.01); this.noiseBurst(0.06, 4000, 2, 0.4); }
+  boom(): void { this.tone('sine', 120, 35, 0.5, 0.6); this.noiseBurst(0.4, 400, 0.7, 0.5, 120, 'lowpass'); }
+  zap(): void { this.noiseBurst(0.18, 3000, 4, 0.4, 600); this.tone('sawtooth', 900, 200, 0.15, 0.07); }
+  magic(): void { this.tone('sine', 600, 1200, 0.25, 0.12); this.noiseBurst(0.2, 2400, 1.5, 0.15, 5000); }
+  shoot(): void { this.noiseBurst(0.12, 1400, 1.2, 0.35, 3000); this.tone('triangle', 300, 120, 0.1, 0.12); }
+  levelUp(): void { [523, 659, 784, 1046].forEach((f, i) => this.tone('triangle', f, f * 1.01, 0.5, 0.16, i * 0.11)); }
+  pickup(): void { this.tone('sine', 900, 1300, 0.12, 0.12); this.tone('sine', 1350, 1800, 0.15, 0.08, 0.07); }
+  hurt(): void { this.tone('sawtooth', 220, 90, 0.18, 0.12); this.noiseBurst(0.1, 900, 1, 0.3); }
+  death(): void { [392, 330, 262, 196].forEach((f, i) => this.tone('triangle', f, f * 0.98, 0.7, 0.14, i * 0.25)); }
+  quest(): void { [659, 784, 988].forEach((f, i) => this.tone('sine', f, f, 0.35, 0.14, i * 0.09)); }
+  bossHorn(): void { this.tone('sawtooth', 110, 104, 1.6, 0.22); this.tone('sawtooth', 165, 160, 1.6, 0.12, 0.05); }
 }

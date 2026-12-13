@@ -1,6 +1,8 @@
 import { Matrix, Vector3, type Scene, type Camera, type Engine } from '@babylonjs/core';
 import { h } from './dom';
-import { ICONS } from './icons';
+import { ICONS, icon } from './icons';
+import { STATUSES } from '../data/statuses';
+import type { StatusId } from '../data/types';
 import { SURFACE_ZONES, type ZoneDef } from '../data/zones';
 import { DEFAULT_KEYBINDS, ACTION_LABELS, keyLabel, type Action } from '../data/keybinds';
 import type { Heightmap } from '../world/Heightmap';
@@ -17,9 +19,28 @@ export interface HudState {
   timeLabel: string;
   lockName: string | null;
   lockPoint: Vector3 | null;
+  name: string;
+  level: number;
+  xp: number;
+  xpNext: number;
+  gold: number;
+  abilities: AbilitySlot[];
+  hotbar: { icon: string; qty: number; color: string }[];
+  statuses: { id: StatusId; t: number; dur: number; stacks: number }[];
+  runes: number;
+  runeMax: number;
+  stars: number;
+  boss: { name: string; title: string; hp: number; maxHp: number; phase: string; enraged: boolean } | null;
+  party: { name: string; hp: number; maxHp: number; level: number; cls: string }[];
+  tracker: { title: string; lines: string[] }[];
+  pet: { name: string; hp: number; maxHp: number; cd: number; cdMax: number; ability: string } | null;
+  lockHp: number | null;
 }
 
+export interface AbilitySlot { id: string | null; icon: string; color: string; name: string; cd: number; cdMax: number; ok: boolean; key: string }
+
 interface Bar { el: HTMLElement; fill: HTMLElement; lag: HTMLElement; val: HTMLElement | null }
+interface SlotEl { el: HTMLElement; ic: HTMLElement; cd: HTMLElement; cdt: HTMLElement; id: string }
 
 /** In-game heads-up display. */
 export class HUD {
@@ -40,6 +61,31 @@ export class HUD {
   private fps: HTMLElement;
   private clickHint: HTMLElement;
   private mapImg: HTMLCanvasElement | null = null;
+  private slots: SlotEl[] = [];
+  private hot: { el: HTMLElement; ic: HTMLElement; q: HTMLElement; key: string }[] = [];
+  private statusRow = h('div', { class: 'statuses' });
+  private statusKey = '';
+  private nameEl = h('span', { class: 'nm' }, 'Castaway');
+  private levelEl = h('span', {}, 'Level 1');
+  private resourceEl = h('div', { class: 'resource' });
+  private resourceKey = '';
+  private abilityNote = h('div', { class: 'ability-note' }, 'Choose a god at the Shrine of Five Flames to unlock abilities');
+  private xpFill = h('div', { class: 'fill' });
+  private xpText = h('span');
+  private goldEl = h('div', { class: 'gold-count' });
+  private bossEl = h('div', { class: 'bossbar hidden' });
+  private bossName = h('div', { class: 'bn' });
+  private bossFill = h('div', { class: 'fill' });
+  private bossLag = h('div', { class: 'lag' });
+  private bossPhase = h('div', { class: 'bp' });
+  private partyEl = h('div', { class: 'party' });
+  private partyKey = '';
+  private trackerEl = h('div', { class: 'tracker' });
+  private trackerKey = '';
+  private petEl = h('div', { class: 'petframe hidden' });
+  private lastPtr = '';
+  /** clicking an ability slot (for tooltips) */
+  onSlotHover: ((slot: number, el: HTMLElement | null) => void) | null = null;
   private lastZone = '';
   private dpr = Math.min(2, window.devicePixelRatio || 1);
   private hm: Heightmap | null = null;
@@ -67,14 +113,29 @@ export class HUD {
     this.fps = h('div', { class: 'fps' });
     this.clickHint = h('div', { class: 'click-hint' }, 'Click to look around');
 
-    const slot = (key: string, ult = false, locked = true): HTMLElement =>
-      h('div', { class: `slot${ult ? ' ult' : ''}${locked ? ' locked' : ''}`, html: ICONS.lock }, h('span', { class: 'key' }, key));
+    const mkSlot = (key: string, ult = false): SlotEl => {
+      const ic = h('div', { class: 'ic', html: ICONS.lock });
+      const cd = h('div', { class: 'cd' });
+      const cdt = h('span', { class: 'cdt' });
+      const el = h('div', { class: `slot${ult ? ' ult' : ''} locked` }, ic, cd, cdt, h('span', { class: 'key' }, key));
+      return { el, ic, cd, cdt, id: '' };
+    };
+    this.slots = ['1', '2', '3', '4', 'R'].map((k, i) => mkSlot(k, i === 4));
+    this.hot = ['5', '6'].map((k) => {
+      const ic = h('div', { class: 'ic' });
+      const q = h('span', { class: 'qty' });
+      const el = h('div', { class: 'slot mini hot' }, ic, q, h('span', { class: 'key' }, k));
+      return { el, ic, q, key: '' };
+    });
     const mini = (key: string, icon: string, title: string): HTMLElement =>
       h('div', { class: 'slot mini', title, html: icon }, h('span', { class: 'key' }, key));
 
     const keys: Action[] = ['forward', 'left', 'back', 'right', 'sprint', 'jump', 'dodge', 'lockOn', 'walk'];
     const keyRows = keys.flatMap((a) => [h('span', {}, ACTION_LABELS[a] ?? a), h('kbd', {}, DEFAULT_KEYBINDS[a].slice(0, 1).map(keyLabel).join(' '))]);
-    keyRows.push(h('span', {}, 'Attack'), h('kbd', {}, 'LMB'), h('span', {}, 'Block'), h('kbd', {}, 'RMB'), h('span', {}, 'Zoom'), h('kbd', {}, 'Wheel'));
+    keyRows.push(h('span', {}, 'Attack (hold: heavy)'), h('kbd', {}, 'LMB'), h('span', {}, 'Block (tap: parry)'), h('kbd', {}, 'RMB'), h('span', {}, 'Abilities'), h('kbd', {}, '1-4, R'),
+      h('span', {}, 'Interact'), h('kbd', {}, 'E'), h('span', {}, 'Draughts'), h('kbd', {}, '5 6'), h('span', {}, 'Pet ability / mount'), h('kbd', {}, 'F  G'),
+      h('span', {}, 'Inventory / character'), h('kbd', {}, 'I  C'), h('span', {}, 'Skills / loadout'), h('kbd', {}, 'K  L'), h('span', {}, 'Map / quests / bosses'), h('kbd', {}, 'M J B'),
+      h('span', {}, 'Players / companions'), h('kbd', {}, 'P  N'));
     this.hint = h('div', { class: 'hint panel hidden' }, h('div', { class: 'keys' }, ...keyRows), h('div', { class: 'close' }, 'Press H to hide or show'));
 
     this.el = h('div', { id: 'hud', class: 'hidden' },
@@ -84,19 +145,34 @@ export class HUD {
         this.zoneEl, this.clockEl,
       ),
       h('div', { class: 'vitals' },
-        h('div', { class: 'name' }, 'Castaway', h('span', {}, 'Level 1')),
+        this.statusRow,
+        h('div', { class: 'name' }, this.nameEl, this.levelEl),
         this.bars.hp.el, this.bars.st.el, this.bars.mp.el,
+        this.resourceEl,
       ),
       this.postureEl,
-      h('div', { class: 'ability-note' }, 'Choose a god at the Shrine of Five Flames to unlock abilities'),
+      this.abilityNote,
       h('div', { class: 'abilities' },
         mini('Q', ICONS.dodge, 'Dodge roll'),
-        slot('1'), slot('2'), slot('3'), slot('4'), slot('R', true),
-        mini('LMB', ICONS.sword, 'Attack'),
+        ...this.slots.map((x) => x.el),
+        mini('LMB', ICONS.sword, 'Attack (hold for heavy)'),
+        h('div', { class: 'hot-sep' }),
+        ...this.hot.map((x) => x.el),
       ),
+      h('div', { class: 'xpbar' }, this.xpFill, this.xpText),
+      this.goldEl,
+      this.bossEl,
+      this.partyEl,
+      this.trackerEl,
+      this.petEl,
       this.banner, this.reticle, this.hint, this.fps, this.clickHint,
     );
     root.append(this.el);
+    this.bossEl.append(this.bossName, h('div', { class: 'bar boss' }, this.bossLag, this.bossFill), this.bossPhase);
+    this.slots.forEach((sl, i) => {
+      sl.el.addEventListener('mouseenter', () => this.onSlotHover?.(i, sl.el));
+      sl.el.addEventListener('mouseleave', () => this.onSlotHover?.(i, null));
+    });
     this.resizeCanvases();
     window.addEventListener('resize', () => this.resizeCanvases());
   }
@@ -142,6 +218,7 @@ export class HUD {
     this.setBar(this.bars.mp, s.mana, s.maxMana);
     this.setBar(this.bars.po, s.posture, s.maxPosture);
     this.postureEl.classList.toggle('show', s.posture > 1);
+    this.updateExtras(s);
 
     if (s.zone.id !== this.lastZone) {
       if (this.lastZone) this.showBanner(s.zone);
@@ -170,6 +247,96 @@ export class HUD {
 
     if (this.showFps) this.fps.textContent = `${engine.getFps().toFixed(0)} fps`;
     else this.fps.textContent = '';
+  }
+
+  private updateExtras(s: HudState): void {
+    if (this.nameEl.textContent !== s.name) this.nameEl.textContent = s.name;
+    const lv = `Level ${s.level}`;
+    if (this.levelEl.textContent !== lv) this.levelEl.textContent = lv;
+    // abilities
+    let any = false;
+    s.abilities.forEach((a, i) => {
+      const sl = this.slots[i];
+      if (!sl) return;
+      if (a.id) any = true;
+      const key = `${a.id}|${a.icon}|${a.color}`;
+      if (sl.id !== key) {
+        sl.id = key;
+        sl.ic.innerHTML = a.id ? icon(a.icon, a.color) : ICONS.lock;
+        sl.el.classList.toggle('locked', !a.id);
+        sl.el.title = a.name;
+      }
+      const frac = a.cdMax > 0 ? Math.max(0, Math.min(1, a.cd / a.cdMax)) : 0;
+      sl.cd.style.height = `${frac * 100}%`;
+      const t = a.cd > 0.05 ? (a.cd >= 10 ? a.cd.toFixed(0) : a.cd.toFixed(1)) : '';
+      if (sl.cdt.textContent !== t) sl.cdt.textContent = t;
+      sl.el.classList.toggle('nomana', !!a.id && !a.ok && a.cd <= 0);
+    });
+    this.abilityNote.classList.toggle('hidden', any);
+    s.hotbar.forEach((hb, i) => {
+      const x = this.hot[i];
+      if (!x) return;
+      const k = `${hb.icon}|${hb.qty}`;
+      if (x.key !== k) { x.key = k; x.ic.innerHTML = hb.icon ? icon(hb.icon, hb.color) : ''; x.q.textContent = hb.qty ? String(hb.qty) : ''; x.el.classList.toggle('empty', !hb.icon); }
+    });
+    // xp
+    const frac = s.xpNext > 0 && Number.isFinite(s.xpNext) ? s.xp / s.xpNext : 1;
+    this.xpFill.style.width = `${(frac * 100).toFixed(2)}%`;
+    const xt = Number.isFinite(s.xpNext) ? `${Math.floor(s.xp).toLocaleString()} / ${s.xpNext.toLocaleString()} XP` : 'Max level';
+    if (this.xpText.textContent !== xt) this.xpText.textContent = xt;
+    const g = `${s.gold.toLocaleString()}`;
+    if (this.goldEl.textContent !== g) { this.goldEl.innerHTML = `${ICONS.gold}<span>${g}</span>`; }
+    // statuses
+    const sk = s.statuses.map((x) => `${x.id}${x.stacks}${Math.ceil(x.t)}`).join(',');
+    if (sk !== this.statusKey) {
+      this.statusKey = sk;
+      this.statusRow.replaceChildren(...s.statuses.map((x) => {
+        const d = STATUSES[x.id];
+        const c = `rgb(${d.color.map((v) => Math.round(v * 255)).join(',')})`;
+        return h('div', { class: `st ${d.buff ? 'buff' : 'debuff'}`, title: `${d.name}: ${d.desc}`, style: `--c:${c}` }, h('b', {}, d.name.slice(0, 2)), x.stacks > 1 ? h('i', {}, String(x.stacks)) : null, h('span', {}, x.t > 60 ? '' : String(Math.ceil(x.t))));
+      }));
+    }
+    // class resource
+    const rk = `${s.runes}/${s.runeMax}/${s.stars}`;
+    if (rk !== this.resourceKey) {
+      this.resourceKey = rk;
+      const pips: HTMLElement[] = [];
+      if (s.runeMax > 0) for (let i = 0; i < s.runeMax; i++) pips.push(h('i', { class: `rune${i < s.runes ? ' on' : ''}` }));
+      for (let i = 0; i < s.stars; i++) pips.push(h('i', { class: 'star on' }));
+      this.resourceEl.replaceChildren(...pips);
+    }
+    // boss
+    if (s.boss) {
+      this.bossEl.classList.remove('hidden');
+      const nm = `${s.boss.name}`;
+      if (this.bossName.textContent !== nm) this.bossName.innerHTML = `${nm}<small>${s.boss.title}</small>`;
+      const pct = `${Math.max(0, (s.boss.hp / s.boss.maxHp) * 100)}%`;
+      this.bossFill.style.width = pct; this.bossLag.style.width = pct;
+      const ph = s.boss.enraged ? `${s.boss.phase} · Enraged` : s.boss.phase;
+      if (this.bossPhase.textContent !== ph) this.bossPhase.textContent = ph;
+    } else this.bossEl.classList.add('hidden');
+    // party
+    const pk = s.party.map((p) => `${p.name}${Math.round((p.hp / p.maxHp) * 50)}${p.level}`).join('|');
+    if (pk !== this.partyKey) {
+      this.partyKey = pk;
+      this.partyEl.replaceChildren(...s.party.map((p) => h('div', { class: 'pm' }, h('div', { class: 'pmn' }, p.name, h('span', {}, `Lv ${p.level}`)), h('div', { class: 'bar hp thin' }, h('div', { class: 'fill', style: `width:${Math.max(0, (p.hp / p.maxHp) * 100)}%` })))));
+    }
+    // tracker
+    const tk = JSON.stringify(s.tracker);
+    if (tk !== this.trackerKey) {
+      this.trackerKey = tk;
+      this.trackerEl.replaceChildren(...s.tracker.map((q) => h('div', { class: 'tq' }, h('div', { class: 'tqt' }, q.title), ...q.lines.map((l) => h('div', { class: 'tql' }, l)))));
+    }
+    // pet
+    if (s.pet) {
+      this.petEl.classList.remove('hidden');
+      const k = `${s.pet.name}|${Math.round((s.pet.hp / s.pet.maxHp) * 40)}|${Math.ceil(s.pet.cd)}`;
+      if (k !== this.lastPtr) {
+        this.lastPtr = k;
+        this.petEl.replaceChildren(h('div', { class: 'pmn' }, s.pet.name, h('span', {}, s.pet.cd > 0 ? `F ${Math.ceil(s.pet.cd)}s` : `F · ${s.pet.ability}`)), h('div', { class: 'bar hp thin' }, h('div', { class: 'fill', style: `width:${Math.max(0, (s.pet.hp / s.pet.maxHp) * 100)}%` })));
+      }
+    } else this.petEl.classList.add('hidden');
+    if (s.lockHp !== null) this.reticle.style.setProperty('--hp', `${Math.round(s.lockHp * 100)}%`);
   }
 
   private drawCompass(s: HudState): void {

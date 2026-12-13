@@ -71,3 +71,16 @@ public/assets/  models, animations, audio, textures (drop-in folders for Quatern
   unload; on load a newer backup wins.
 - **Single camera:** the main-menu orbit and the gameplay camera are the same `UniversalCamera`, so the post pipeline
   is configured once.
+- **Combat model:** victim-side resolution (`Actor.receive`). The authority simulates enemies; other clients interpolate
+  proxies and forward hits (`ehit`). Every class can block and parry; tier passives are always on, the 3 passive slots
+  are for the Lv 20 path passive and relics.
+- **Summons and pets** reuse `Enemy` as local-only actors (team `players`, `owner` set); they are not networked.
+- **Death:** respawn at the last lit shrine. PvE death costs 10 % of the level's XP (never de-levels) and drops a
+  spirit bag with 25 % of carried materials (lasts 10 min). Personal loot pouches collect when walked over.
+- **Gathering nodes** are placed from a per-zone seed; depletion is shared with the `node` message.
+- **Party membership** travels in the presence `party` field plus full player snapshots. Duels use `Player.deathGuard`
+  (no death, no penalty); open PvP is opt-in (toggle off only in a safe zone, after 60 s).
+- **Fog of war:** 64×64 bit grid over 2800 m, stored as a hex string in `save.data.fog`.
+- **The Vault** is built at y = −160 under the temple, entered from a door in the temple.
+- **Keys added:** I inventory, C character, K skills, L loadout, M map, J quests, B bosses, P social, N companions,
+  F pet ability, G mount, 5/6 hotbar. Dev URL params for tests: `?cls=myrmidon&lv=20&path=warlord`.

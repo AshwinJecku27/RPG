@@ -173,3 +173,5 @@ export const ZONES: ZoneDef[] = [
 
 export const SURFACE_ZONES = ZONES.filter((z) => !z.hidden);
 export const zoneById = (id: string): ZoneDef => ZONES.find((z) => z.id === id) ?? ZONES[0];
+/** Lowest recommended level of a zone (0 for sanctuaries). */
+export const zoneLevel = (id: string): number => Number(/\d+/.exec(zoneById(id).levels)?.[0] ?? 0);

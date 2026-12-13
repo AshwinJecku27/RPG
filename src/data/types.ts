@@ -68,21 +68,39 @@ export interface Mods {
   special?: string[];
 }
 
+export type FxVisual = 'slash' | 'arrow' | 'bolt' | 'knife' | 'star' | 'orb' | 'rune' | 'fire' | 'ice' | 'storm' | 'void' | 'holy' | 'poison' | 'water' | 'shadow' | 'earth' | 'wind' | 'blood';
+
 export type Effect =
-  | { kind: 'melee'; range: number; arc: number; damage: number; posture?: number; status?: StatusId; statusDur?: number; knock?: number; dtype?: DamageType }
-  | { kind: 'projectile'; speed: number; range: number; damage: number; radius?: number; pierce?: boolean; count?: number; spread?: number; homing?: boolean; status?: StatusId; statusDur?: number; aoe?: number; dtype?: DamageType; gravity?: number }
-  | { kind: 'aoe'; radius: number; damage: number; at: 'self' | 'target' | 'forward'; offset?: number; delay?: number; status?: StatusId; statusDur?: number; pull?: number; knock?: number; dtype?: DamageType; ticks?: number; interval?: number }
-  | { kind: 'dash'; distance: number; iframes?: boolean; damage?: number; trail?: boolean; back?: boolean }
-  | { kind: 'teleport'; distance: number; toTarget?: boolean }
-  | { kind: 'leap'; distance: number; radius: number; damage: number; height?: number }
-  | { kind: 'buff'; status: StatusId; duration: number; magnitude?: number; radius?: number; target?: 'self' | 'allies' | 'enemy' }
-  | { kind: 'heal'; amount: number; radius?: number; revive?: boolean }
+  | { kind: 'melee'; range: number; arc: number; damage: number; posture?: number; status?: StatusId; statusDur?: number; knock?: number; dtype?: DamageType; hits?: number; visual?: FxVisual }
+  | { kind: 'projectile'; speed: number; range: number; damage: number; radius?: number; pierce?: boolean; count?: number; spread?: number; homing?: boolean; status?: StatusId; statusDur?: number; aoe?: number; dtype?: DamageType; gravity?: number; posture?: number; visual?: FxVisual; size?: number; knock?: number }
+  | { kind: 'aoe'; radius: number; damage: number; at: 'self' | 'target' | 'forward'; offset?: number; delay?: number; status?: StatusId; statusDur?: number; pull?: number; knock?: number; dtype?: DamageType; ticks?: number; interval?: number; posture?: number; visual?: FxVisual; unblockable?: boolean }
+  | { kind: 'dash'; distance: number; iframes?: boolean; damage?: number; trail?: boolean; back?: boolean; visual?: FxVisual; status?: StatusId; statusDur?: number }
+  | { kind: 'teleport'; distance: number; toTarget?: boolean; recall?: number; behind?: boolean }
+  | { kind: 'leap'; distance: number; radius: number; damage: number; height?: number; posture?: number; visual?: FxVisual; status?: StatusId; statusDur?: number }
+  | { kind: 'buff'; status: StatusId; duration: number; magnitude?: number; radius?: number; target?: 'self' | 'allies' | 'enemy' | 'enemies' }
+  | { kind: 'heal'; amount: number; radius?: number; revive?: boolean; pct?: boolean }
   | { kind: 'shield'; amount: number; duration: number; radius?: number }
-  | { kind: 'summon'; summon: 'wolf' | 'star' | 'beast' | 'sapling' | 'skeleton' | 'spirit'; count: number; duration: number }
-  | { kind: 'chain'; jumps: number; range: number; damage: number; status?: StatusId; dtype?: DamageType }
+  | { kind: 'summon'; summon: 'wolf' | 'star' | 'beast' | 'sapling' | 'skeleton' | 'spirit' | 'rune'; count: number; duration: number; power?: number }
+  | { kind: 'chain'; jumps: number; range: number; damage: number; status?: StatusId; statusDur?: number; dtype?: DamageType; visual?: FxVisual }
   | { kind: 'barrier'; radius: number; duration: number; blocksProjectiles?: boolean }
-  | { kind: 'strike_chain'; hits: number; range: number; damage: number }
+  | { kind: 'strike_chain'; hits: number; range: number; damage: number; visual?: FxVisual }
+  | { kind: 'trap'; radius: number; damage: number; duration: number; status?: StatusId; statusDur?: number; visual?: FxVisual }
+  | { kind: 'swap'; range: number }
   | { kind: 'resource'; rune?: number; stamina?: number; mana?: number };
+
+/** A swing, shot or cast: timing plus the effects it fires at `hitAt` (fraction of `dur`). */
+export interface AttackDef {
+  name?: string;
+  anim: 'attack1' | 'attack2' | 'attack3' | 'heavy' | 'thrust' | 'cast' | 'shoot' | 'throw' | 'slam' | 'channel';
+  dur: number;
+  hitAt: number;
+  stamina?: number;
+  /** forward step during the swing (m) */
+  lunge?: number;
+  effects: Effect[];
+  /** Runeblade Rune Charge gained on hit */
+  rune?: number;
+}
 
 export type AbilityKind = 'active' | 'ultimate' | 'passive';
 
@@ -97,6 +115,7 @@ export interface AbilityDef {
   cooldown?: number;
   /** seconds of wind-up before effects fire */
   cast?: number;
+  anim?: AttackDef['anim'];
   effects?: Effect[];
   /** passives: modifiers that apply while equipped (or always for signature/base passives) */
   mods?: Mods;
@@ -136,8 +155,12 @@ export interface ItemDef {
   bossOnly?: boolean;
   /** gem data */
   gem?: { stat?: StatId; amount?: number; tier: number; family: string; passive?: string };
+  /** colour of the glowing part of the model */
+  tint?: RGB;
+  /** offhand flavour (tower shield, buckler, talisman, parrying dagger) */
+  variant?: string;
   /** consumable effect */
-  use?: { heal?: number; mana?: number; buff?: StatusId; duration?: number; teachUnlock?: string; teachRecipe?: string };
+  use?: { heal?: number; mana?: number; stamina?: number; buff?: StatusId; duration?: number; teachUnlock?: string; teachRecipe?: string; bait?: number };
 }
 
 export interface ItemInstance {

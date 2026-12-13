@@ -8,7 +8,7 @@ export class Toasts {
     root.append(this.el);
   }
 
-  show(text: string, kind: 'info' | 'good' | 'warn' | 'loot' | 'quest' = 'info', ms = 4200, color?: string): void {
+  show(text: string, kind: 'info' | 'good' | 'warn' | 'loot' | 'quest' | 'boss' = 'info', ms = 4200, color?: string): void {
     const t = h('div', { class: `toast ${kind}` }, text);
     if (color) t.style.setProperty('--tc', color);
     this.el.append(t);

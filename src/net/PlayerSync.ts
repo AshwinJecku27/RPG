@@ -31,15 +31,17 @@ export class PlayerSync {
       r.onRebuilt = (m) => this.renderer.addShadowCasters(m.meshes);
       this.remotes.set(s.from, r);
       this.overlay.add(`p_${s.from}`, s.nm, 'player', { hp: true, range: NET.viewRadius, sub: '' });
-      r.push(s);
+      r.pushSnap(s);
       this.renderer.addShadowCasters(r.model.meshes);
       this.needFull = true;
       this.onJoin?.(r);
       return;
     }
-    r.push(s);
+    r.pushSnap(s);
   }
   private needFull = false;
+  /** send our name/class/party details with the next snapshot */
+  forceFull(): void { this.needFull = true; }
 
   private drop(id: string): void {
     const r = this.remotes.get(id);
