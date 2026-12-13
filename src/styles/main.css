@@ -344,7 +344,7 @@ input[type='checkbox'] { accent-color: var(--gold-400); width: 18px; height: 18p
 .btn.small { padding: 6px 12px; font-size: 12.5px; min-width: 0; }
 .btn.ghost { background: transparent; border: 1px solid rgba(217, 178, 95, 0.5); color: var(--gold-100); }
 .btn.wide { width: 100%; margin: 3px 0; }
-.btn:disabled, .btn[disabled] { filter: grayscale(0.8) brightness(0.7); cursor: default; }
+.btn:disabled, .btn[disabled] { filter: grayscale(0.9) brightness(0.6); opacity: 0.55; cursor: default; pointer-events: none; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; margin: 2px; border-radius: 12px; font-size: 12px; background: rgba(244, 238, 227, 0.07); border: 1px solid rgba(217, 178, 95, 0.22); }
 .chip svg { width: 15px; height: 15px; }
 .chip.on { border-color: var(--gold-400); color: var(--gold-100); }

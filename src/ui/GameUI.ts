@@ -69,6 +69,7 @@ export class GameUI {
     this.tip = h('div', { class: 'gtip' });
     this.dlg = h('div', { class: 'dlg panel interactive' });
     this.banner = h('div', { class: 'gbanner' });
+    game.hud.bannerBlocked = () => this.banner.classList.contains('show');
     this.deathEl = h('div', { class: 'death interactive' });
     this.vig = h('div', { class: 'damage-vignette' });
     root.append(this.vig, this.banner, this.dlg, this.deathEl, this.tip);
@@ -891,6 +892,7 @@ export class GameUI {
   // ================================================================== banners, death, vignette
   private bannerT: number | null = null;
   private showBanner(main: string, sub: string, cls = '', ms = 3800): void {
+    this.game.hud.hideBanner();
     this.banner.className = `gbanner show ${cls}`;
     this.banner.replaceChildren(h('div', { class: 'bmain' }, main), h('div', { class: 'bsub' }, sub));
     if (this.bannerT) clearTimeout(this.bannerT);

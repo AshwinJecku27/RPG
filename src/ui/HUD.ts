@@ -194,7 +194,12 @@ export class HUD {
   toggleHint(force?: boolean): void { this.hint.classList.toggle('hidden', force === undefined ? undefined : !force); }
   setClickHint(on: boolean): void { this.clickHint.classList.toggle('show', on); }
 
+  /** Big story banners (level up, boss, victory) take the centre; the zone title steps aside. */
+  hideBanner(): void { this.banner.classList.remove('show'); this.bannerTimer = 0; }
+  bannerBlocked: () => boolean = () => false;
+
   showBanner(zone: ZoneDef): void {
+    if (this.bannerBlocked()) return;
     this.banner.replaceChildren(
       h('div', { class: 'title' }, zone.name),
       h('div', { class: 'line' }),
