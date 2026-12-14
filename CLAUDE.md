@@ -61,8 +61,11 @@ public/assets/  models, animations, audio, textures (drop-in folders for Quatern
 - **Audio** is synthesized with WebAudio (surf, wind, lyre-and-drone score, combat/UI sounds) until CC0 packs are added.
 - **Island scale (v2, owner asked for a much smaller island):** coastline radius ≈ 560 m (≈ 1.1 km across, < 3 min at
   run speed), terrain square 1440 m. All world coordinates were halved; object sizes, arenas and the Vault (y = −160)
-  were not. Saves carry `data.world` (`WORLD_VERSION` in `progression/save.ts`): older positions are scaled ×0.5 and
-  snapped to the ground, and the fog of war is reset. Bump it whenever the layout changes again.
+  were not. Saves carry `data.world` (`WORLD_VERSION` in `progression/save.ts`, now 3): older surface positions are
+  dropped (the character wakes at its last lit shrine, or the beach; scaled positions could land inside Agora buildings),
+  and v1 fog of war is reset. Bump it whenever the layout changes again.
+- **No blank pages:** uncaught errors show an on-screen message (`.fatal-error`), and `index.html` inlines a dark
+  background plus a 45 s "did not start, hard reload" notice in case the module never runs (e.g. a stale cached page).
 - **Day length:** 40 real minutes (`data/timeOfDay.ts`).
 - **Base path:** `/RPG/` (exact repo name) rather than `/rpg/`.
 - **Netcode transports:** `?net=local` runs multiplayer between browser tabs over BroadcastChannel (used for automated

@@ -297,12 +297,14 @@ export class Game {
       this.hasPlayed = true;
       this.tod.t = START_TIME;
       const sp = this.save.pos;
+      const shrine = SHRINES.find((s) => s.id === this.save.data.lastShrine);
       if (sp) {
         // never restore inside the ground (the terrain can change between versions)
         const ground = sp.y > -60 ? this.world.hm.getHeight(sp.x, sp.z) + 0.3 : -Infinity;
         this.player.teleport(new Vector3(sp.x, Math.max(sp.y, ground), sp.z), sp.yaw);
-      }
-      else this.player.teleport(this.world.spawn, this.world.spawnYaw);
+      } else if (shrine) {
+        this.player.teleport(new Vector3(shrine.x + 2, this.world.hm.getHeight(shrine.x + 2, shrine.z + 2) + 0.3, shrine.z + 2), 0);
+      } else this.player.teleport(this.world.spawn, this.world.spawnYaw);
       this.hintTimer = 16;
       this.hud.toggleHint(true);
       this.story.begin();

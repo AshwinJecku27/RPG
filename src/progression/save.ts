@@ -64,8 +64,11 @@ export interface CharacterSave {
   };
 }
 
-/** Bump when the island layout changes: older positions are scaled and the fog of war is reset. */
-export const WORLD_VERSION = 2;
+/**
+ * Bump when the island layout changes. Older saves forget their position (they wake at their last lit shrine,
+ * or the beach) because an old spot can land inside a building on the new map; v1 saves also lose their fog of war.
+ */
+export const WORLD_VERSION = 3;
 
 export function emptyLoadout(): Loadout {
   return { actives: [null, null, null, null], ultimate: null, passives: [null, null, null] };
@@ -92,10 +95,11 @@ export function migrateSave(raw: Partial<CharacterSave>): CharacterSave {
   out.data = { ...base.data, ...(raw.data ?? {}) };
   out.data.loadout = { ...emptyLoadout(), ...(out.data.loadout ?? {}) };
   if (!out.presets || out.presets.length < 3) out.presets = [emptyLoadout(), emptyLoadout(), emptyLoadout()];
-  if ((out.data.world ?? 1) < WORLD_VERSION) {
-    // v1 → v2: the island was halved in size. Positions above ground scale with it; the vault (y < -60) did not move.
-    if (out.pos && out.pos.y > -60) out.pos = { ...out.pos, x: out.pos.x * 0.5, z: out.pos.z * 0.5, y: -59 };
-    out.data.fog = '';
+  const world = out.data.world ?? 1;
+  if (world < WORLD_VERSION) {
+    // v1 → v2 halved the island; v2 → v3 stops trusting scaled positions. The vault (y < -60) never moved.
+    if (out.pos && out.pos.y > -60) out.pos = null;
+    if (world < 2) out.data.fog = '';
     out.data.world = WORLD_VERSION;
   }
   return out;

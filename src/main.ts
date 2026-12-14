@@ -36,4 +36,18 @@ async function boot(): Promise<void> {
   }
 }
 
+/** Never leave a blank page: show any uncaught error on screen so it can be reported. */
+let shownError = false;
+function showFatal(msg: string): void {
+  if (shownError) return;
+  shownError = true;
+  const el = document.createElement('div');
+  el.className = 'fatal-error';
+  el.textContent = `Something broke: ${msg}. Reload the page (Ctrl+Shift+R). If it keeps happening, send this message to the island's keeper.`;
+  document.body.append(el);
+}
+window.addEventListener('error', (e) => showFatal(e.message || String(e.error)));
+window.addEventListener('unhandledrejection', (e) => showFatal((e.reason as Error)?.message ?? String(e.reason)));
+(window as unknown as { __itheraBooted: boolean }).__itheraBooted = true;
+
 void boot();

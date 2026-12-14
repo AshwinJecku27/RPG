@@ -6,6 +6,21 @@
     <meta name="theme-color" content="#1b140e" />
     <title>Ithera — Isle of the Sealed Titan</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231b140e'/%3E%3Cpath d='M32 10c6 9 11 15 11 23a11 11 0 0 1-22 0c0-8 5-14 11-23z' fill='%23e8c97f'/%3E%3Cpath d='M32 26c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z' fill='%23c0582f'/%3E%3C/svg%3E" />
+    <style>
+      /* inline so the page is never blank white, even if the stylesheet fails to load */
+      html, body { background: #1b140e; color: #e8c97f; margin: 0; }
+      #boot-stuck { position: fixed; inset: auto 0 32px 0; text-align: center; font: 15px/1.5 system-ui, sans-serif; }
+    </style>
+    <script>
+      // if the game script never starts (old cached page, blocked script), say so instead of a blank screen
+      setTimeout(function () {
+        if (window.__itheraBooted) return;
+        var d = document.createElement('div');
+        d.id = 'boot-stuck';
+        d.textContent = 'The game did not start. Try a hard reload (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).';
+        document.body.appendChild(d);
+      }, 45000);
+    </script>
   </head>
   <body>
     <canvas id="renderCanvas" tabindex="0"></canvas>
